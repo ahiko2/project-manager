@@ -398,7 +398,7 @@ function map() {
   const free = taken.findIndex((p) => !p);
   let end = free; while (end >= 0 && end < 5 && !taken[end]) end++;
   const merged = (p) => done.filter((t) => t.project === p.id).length;
-  const where = (i, n = 1) => i < 0 ? '' : ` style="grid-column:${i + 1}/span ${n}"`;
+  const where = (i, n = 1) => i < 0 ? '' : ` style="grid-area:1/${i + 1}/auto/span ${n}"`;
   const lead = ([id, l, job], i) => {
     const p = taken[i], team = p ? teamOf(p) : [], w = team.filter((x) => doing(x).on).length, k = p ? asks(p.id).length : 0, a = doing(`lead-${id}`);
     return `<div class="box agent${p ? ' opens' : ' off'}"${p ? ` data-act="project" data-id="${esc(p.id)}"` : ''}><div class="top"><span class="tile">${face(`lead-${id}`)}</span><div><h3>${l}</h3><small class="soft">${p ? `Leads ${esc(p.title || p.id)}` : job}</small></div></div><div class="sum">${p ? `<span class="faces">${team.slice(0, 2).map(face).join('')}</span><span>${team.length ? plural(team.length, 'agent') : 'No team yet'}</span><span class="push green${w ? ' pip' : ''}">${w || ''}</span>${k ? `<span class="amber pip">${k}</span>` : ''}` : '<span class="soft">No project yet</span>'}</div><p class="now ${a.on ? 'green pip' : 'soft'}">${a.on ? esc(a.step || 'Working') : p ? 'Resting' : 'Free'}</p></div>`;
