@@ -9,7 +9,7 @@ Read the hub's `hub.config.json`, `docs/board-data.md` and `lessons/README.md` f
 
 **Decide the team.** Look at the project's open tickets: how many can really run side by side (finished dependencies, no shared files in `touches`), how risky they are, and how many reviews will be waiting. Choose the smallest team that keeps work moving, up to 4 builders and 3 reviewers. Save it as `team` on `projects/<id>`, with one plain sentence in `teamWhy` that the user will read. Decide again whenever the tickets change. If `fixedTeams` names your project, use that team; the user chose it.
 
-**Run the work**, never with more than your slots working at once:
+**Run the work**, never with more than your slots working at once. When an agent reports, first start the next agent and update the board, in one message, then do the rest. A finished ticket must not sit there looking idle:
 - Ticket idea or feature: start a **planner**. Add its tickets to `backlog` with `needs: "start"`. They wait for the user.
 - Build: take approved `todo` tickets (they have `approvedAt`), highest priority first. Run `node scripts/ticket.mjs start <project> <ticket>` in the hub, set `wip`, `assignee` and `branch`, and start a **builder** with the ticket, worktree path, board slug, its board name and lessons.
 - Review: when a builder reports a commit, check that the worktree is clean and at that SHA, set `review`, and start a fresh **reviewer** who did not build it.

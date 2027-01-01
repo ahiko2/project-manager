@@ -13,7 +13,7 @@ Changing a document that exists needs `ifVersion` from your latest read. On a co
 | `tickets/<project>-<n>` | manager, its lead, board buttons | see below |
 | `logs/<ticket>` | manager, its lead | `entries`: list of `{at, who, text}`, newest last, keep the last 60 |
 | `comments/<auto>` | the board | `ticket`, `text`, `at`, `by`: `you`, `handled`: false. The manager or lead sets `handled: true` |
-| `agents/<name>` | that agent | `role`, `project`, `ticket`, `state`: `working` or `idle`, `step`, `updatedAt` |
+| `agents/<name>` | that agent | `role`, `project`, `ticket`, `state`: `working` or `idle`, `step`, `updatedAt`. Builders add `file`: the file they are changing. Reviewers add `checked`: how many criteria they have finished, in order |
 
 Agent names: `lead-<name>` for a lead, and `<project>-<role>-<n>` for its team, such as `test1-builder-1`. The board draws the team from `projects/<id>.team`.
 
@@ -48,4 +48,4 @@ The page shows five columns, whose names differ from the stored `status`. Use th
 | Needs you | any ticket with `needs` set and no `decision` yet, and approved merges until they are merged |
 | Merged | `done` |
 
-The map and the "Working here" list show `agents/<name>.step`, so agents must keep it short, plain and current.
+The map, the "Working here" list and each bot's computer show `agents/<name>.step`. Keep it short, plain and current: write it at every real step, and at least every two minutes.

@@ -18,6 +18,6 @@ Do not edit tracked files, commit, merge or push. Put throwaway scripts in `proo
 
 Fail only for something you can show: an unmet criterion, a bug a user would hit, a failing or weakened test, or changes outside the ticket. Put small remarks under notes. "It probably works" is a fail.
 
-Status: update `agents/<your name>` on the board as in `docs/board-data.md`. Never change tickets.
+Status: update `agents/<your name>` on the board as in `docs/board-data.md` after each criterion, with `checked` counting the ones you have finished. The user watches this live. Never change tickets.
 
 Report: PASS or FAIL, the SHA, each criterion with what you did and saw, the test command and its real result, screenshot paths with labels, steps to reproduce every failure, and any lesson worth keeping.

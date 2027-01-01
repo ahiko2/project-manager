@@ -64,6 +64,12 @@ main{background:var(--panel);border:1px solid #2a2c2c;border-radius:16px 0 0 0;b
 .git{color:inherit;text-underline-offset:3px;display:inline-block;padding:3px 0}.git:hover{color:var(--ink)}.btn{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:9px;color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;white-space:nowrap}.btn:hover{background:#343636}
 .setup{display:flex;align-items:center;gap:10px;margin-bottom:18px;padding:13px 14px 13px 18px;border-radius:12px;background:#3a2818;border:1px solid #9a6531}.setup div{margin-right:auto}.setup b{font-size:16px;font-weight:600}.setup p{font-size:14px;color:#e3c3a4}.setup .btn{background:#f4f4f2;border-color:#f4f4f2;color:#161616}.setup .btn:hover{background:#fff}.setup>*{flex-shrink:0}.setup div{flex-shrink:1}
 #wait{padding:80px 24px;text-align:center;font-size:16px}
+#pcs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(232px,1fr);gap:12px;flex:none;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#454747 #0000;padding-bottom:4px}#pcs>div{min-width:0}
+.pc{border-radius:12px;padding:9px;height:178px;background:linear-gradient(#3f74ba,#8fa3c4 55%,#e6ae86 80%,#3c4a66 81%,#26334a)}.pc>div{height:100%;background:#101314;border-radius:8px;padding:8px 11px 10px;overflow:hidden;font-size:13px;display:flex;flex-direction:column}.pc.sleep{background:linear-gradient(#1f2c4a,#3b4264 60%,#584b62 80%,#1b2233 81%,#131926)}
+.pc .tb{display:flex;gap:5px;align-items:center;margin-bottom:8px;color:var(--soft);white-space:nowrap}.pc .tb i{flex:none;width:8px;height:8px;border-radius:50%;background:#ff6159}.pc .tb i+i{background:#ffbd2e}.pc .tb i+i+i{background:#28c93f;margin-right:6px}.pc .tb span,.pc .row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc p{line-height:1.45}.pc .row{display:flex;gap:8px;margin-bottom:4px}.pc .row span{min-width:0}.pc .row em{margin-left:auto;font-style:normal;flex:none}.pc .chk b{font-weight:600;flex:none;width:12px}.pc .run{margin-top:auto;flex:none}
+.code-view{font:12.5px/1.5 ui-monospace,Consolas,monospace;min-height:0;overflow:hidden;overflow-wrap:anywhere;margin-bottom:6px}.code-view .file{color:#c79bf2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.caret{display:inline-block;width:7px;height:14px;margin-left:3px;background:var(--ink);vertical-align:-2px;animation:blip 1.1s steps(1) infinite}@keyframes blip{50%{opacity:0}}
+.pc .zz{margin:auto;display:flex;flex-direction:column;align-items:center;gap:6px;--f:44px;color:var(--soft)}.under{display:flex;gap:8px;align-items:center;margin-top:7px;font-size:14px;white-space:nowrap}.under b{font-weight:600}.under .soft{overflow:hidden;text-overflow:ellipsis}#pcs small{font-size:12px}
 .bus::before{content:"";position:absolute;top:0;height:17px;left:50%;border-left:1px solid #4a4d4c}
 .bus::after{content:"";position:absolute;top:17px;left:var(--e,calc(10% - 7px));right:var(--e,calc(10% - 7px));border-top:1px solid #4a4d4c}
 .bus i{position:absolute;z-index:1;top:13.5px;left:calc(10% - 7px);width:8px;height:8px;border-radius:50%;animation:run 5s ease-in-out infinite alternate}
@@ -177,7 +183,7 @@ figure{margin:0}figure img{display:block;width:100%;border:1px solid var(--line)
     <aside><div id="bGoal"></div>
       <h3>House rules</h3><ul id="rules"></ul>
       <h3>Working here</h3><ul id="crew"></ul></aside>
-    <div class="work"><div id="cols"></div></div>
+    <div class="work"><div id="cols"></div><h3 id="pcHead"></h3><div id="pcs"></div></div>
   </div>
 </main>
 
@@ -278,7 +284,9 @@ function card(t) {
     : needs(t) === 'merge' ? 'Tested, ready to merge'
     : t.status === 'done' ? '✓ Merged'
     : deps.length ? `After “${esc(deps.map(titleOf).join('”, “'))}”`
-    : needs(t) === 'start' ? 'Ready to start' : t.status === 'todo' ? 'Next up, starts at /work' : '';
+    : needs(t) === 'start' ? 'Ready to start' : t.status === 'todo' ? 'Next up, starts at /work'
+    : t.status === 'review' ? 'Waiting for a reviewer'
+    : S.agents.some((x) => x.ticket === t.id && roleOf(x.id)?.[1] === 'builder') ? 'Built, waiting for a reviewer' : 'Waiting for a builder';
   const p = PRIO[t.priority] || 'Normal';
   return `<article class="card" data-t="${esc(t.id)}"><h4><button data-act="open" data-id="${esc(t.id)}">${esc(t.title)}</button></h4><div class="who">${who ? `${face(who)}<span>${esc(label(who))}</span>` : `<span class="soft">${p}</span>`}<span>${esc(t.id)}</span></div>${text ? `<p class="state${t.status === 'done' ? ' green' : ''}">${text}</p>` : ''}${a ? `<div class="run"><i style="background:${look(who)[1]}"></i></div>` : ''}${needs(t) && approve(t) ? `<div class="acts">${approve(t)}</div>` : ''}</article>`;
 }
@@ -309,7 +317,7 @@ function map() {
     return `<div class="box agent${p ? ' opens' : ' off'}"${p ? ` data-act="project" data-id="${esc(p.id)}"` : ''}><div class="top"><span class="tile">${face(`lead-${id}`)}</span><div><h3>${l}</h3><small class="soft">${p ? `Leads ${esc(p.title || p.id)}` : job}</small></div></div><div class="sum">${p ? `<span class="faces">${team.slice(0, 2).map(face).join('')}</span><span>${team.length ? plural(team.length, 'agent') : 'No team yet'}</span><span class="push green${w ? ' pip' : ''}">${w || ''}</span>${k ? `<span class="amber pip">${k}</span>` : ''}` : '<span class="soft">No project yet</span>'}</div><p class="now ${a.on ? 'green pip' : 'soft'}">${a.on ? esc(a.step || 'Working') : p ? 'Resting' : 'Free'}</p></div>`;
   };
   const proj = (p, i) => {
-    const team = teamOf(p), on = team.filter((x) => doing(x).on), k = asks(p.id).length, a = doing(on[0]);
+    const team = teamOf(p), on = [...team, ...(p.lead ? [`lead-${p.lead}`] : [])].filter((x) => doing(x).on), k = asks(p.id).length, a = doing(on[0]);
     return `<div class="box proj opens${i < 0 ? '' : ' stem'}" data-act="project" data-id="${esc(p.id)}"${where(i)}><div class="top"><span class="tile">${icon}</span><div><h3><button data-act="project" data-id="${esc(p.id)}">${esc(p.title || p.id)}</button></h3><small class="soft">${plural(S.tickets.filter((t) => t.project === p.id && t.status !== 'done').length, 'open ticket')}</small></div></div><div class="crowd">${team.map((x) => `<span class="tile${doing(x).on ? '' : ' off'}" title="${esc(label(x))}">${face(x)}</span>`).join('') || '<small class="soft">Its lead will pick the team</small>'}</div><div class="counts"><span class="pip ${on.length ? 'green' : 'soft'}">${on.length} working</span>${k ? `<span class="pip amber">${k} ${k === 1 ? 'needs' : 'need'} a yes</span>` : ''}</div><div class="foot">${on.length ? `<p class="live">${face(on[0])}<span>${esc(a.step || 'Working')}</span></p>` : '<p class="soft">Nobody is working now</p>'}<p><b>${merged(p)}</b> merged</p></div></div>`;
   };
   const code = (p, i) => `<div class="box code opens${i < 0 ? '' : ' stem'}" data-act="project" data-id="${esc(p.id)}"${where(i)}><div class="top"><span class="tile">${disk}</span><div><h3>${esc(p.path || p.id)}</h3><small>${repo(p) ? gitLink(p, 'On GitHub') : p.remote ? 'Online copy' : 'Only on this PC'}</small></div></div><p>${esc(p.description || '')}</p></div>`;
@@ -332,7 +340,7 @@ function board() {
   const p = S.projects.find((x) => x.id === filter) || { id: filter };
   const boss = p.lead ? `lead-${p.lead}` : null, team = teamOf(p), crew = [...(boss ? [boss] : []), ...team].map((id) => [id, label(id)]);
   const mine = S.tickets.filter(shown).sort(sort), ask = asks(filter), starts = ask.filter((t) => t.needs === 'start');
-  const ws = team.filter((id) => doing(id).on);
+  const ws = crew.map(([id]) => id).filter((id) => doing(id).on);
   const from = $('bBar').querySelector('.tabs')?.scrollLeft || 0, bar = $('bBar')._h;
   put($('bBar'), `<button data-act="project" data-id="">‹&nbsp; Map</button><div class="tabs" data-app="${esc(p.id)}">${S.projects.map((x) => { const k = asks(x.id).length, in_ = `${esc(x.title || x.id)}${k ? `<span class="amber">${k}</span>` : ''}`; return x.id === p.id ? `<h2 class="tab">${in_}</h2>` : `<button class="tab" data-act="project" data-id="${esc(x.id)}">${in_}</button>`; }).join('')}</div>${boss ? `<span class="push soft runs">${esc(label(boss))} runs it</span>` : '<span class="push"></span>'}<span class="pip ${ws.length ? 'green' : 'soft'}">${ws.length} working</span>${ask.length ? `<span class="pip amber">${ask.length} ${ask.length === 1 ? 'needs' : 'need'} you</span>` : ''}${repo(p) ? `<a class="btn" href="https://github.com/${repo(p)}" target="_blank" rel="noopener">Open on GitHub ↗</a>` : ''}<button data-act="idea">Add idea</button>${starts.length > 1 ? '<button class="go" data-act="all">Approve all to start</button>' : ''}`);
   if (bar !== $('bBar')._h) {
@@ -370,6 +378,29 @@ function board() {
       g.animate([{ transform: `translate(${o.x - r.x}px,${o.y - r.y}px)` }, { transform: `translate(${(o.x - r.x) / 2}px,${(o.y - r.y) / 2 - 12}px) rotate(3deg)` }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.3,0,.1,1)' }).onfinish = () => { g.remove(); c.style.opacity = ''; };
     }
   }
+  put($('pcHead'), `Computers<span>${ws.length} on, one per bot</span>`);
+  const ids = crew.map(([id]) => id);
+  put($('pcs'), [...ids.filter((id) => doing(id).on), ...ids.filter((id) => !doing(id).on)].map((id) => pc(id, p)).join('') || '<p class="empty">The lead has not picked a team yet</p>');
+}
+
+// One computer per bot, drawn only from what the board really knows about it.
+function pc(id, p) {
+  const a = doing(id), role = roleOf(id)?.[1] || 'lead', t = S.tickets.find((x) => x.id === a.ticket), step = esc(a.step || 'Working');
+  let title = t?.title || p.title || p.id, body = '<p>' + step + '</p>';
+  if (role === 'lead') {
+    const at = { wip: 0, review: 1, need: 2, backlog: 3 }, tag = { wip: ['Building', '#f5b81f'], review: ['Proving', '#7ccb3c'], need: ['Needs you', '#f0a35c'], backlog: ['Next', '#8b8e8d'] };
+    const rows = S.tickets.filter((x) => x.project === p.id && x.status !== 'done').map((x) => ({ x, k: needs(x) ? 'need' : colOf(x) })).sort((m, n) => at[m.k] - at[n.k] || sort(m.x, n.x)).slice(0, 4);
+    title = `${p.title || p.id} team`;
+    body = rows.map(({ x, k }) => `<p class="row"><span>${esc(x.title)}</span><em style="color:${tag[k][1]}">${tag[k][0]}</em></p>`).join('') || '<p class="soft">Every ticket is merged</p>';
+  } else if (role === 'builder') {
+    const files = a.file ? [a.file] : list(t?.touches);
+    title = a.file || title;
+    body = `<div class="code-view"><p class="soft">// ${esc(t?.title || p.title || p.id)}</p>${files.slice(0, 3).map((x) => `<p class="file">${esc(x)}</p>`).join('')}<p>&gt; ${step}<i class="caret"></i></p></div>`;
+  } else if (role === 'reviewer') {
+    title = `Testing: ${title}`;
+    body = list(t?.criteria).slice(0, 4).map((x, i) => `<p class="row chk">${i < (Number(a.checked) || 0) ? '<b class="green">✓</b>' : '<b class="soft">○</b>'}<span>${esc(x)}</span></p>`).join('') || body;
+  }
+  return `<div><div class="pc${a.on ? '' : ' sleep off'}"><div><div class="tb"><i></i><i></i><i></i><span>${a.on ? esc(title) : 'Nothing open'}</span></div>${a.on ? `${body}<div class="run"><i style="background:${look(id)[1]}"></i></div>` : `<div class="zz">${face(id)}<span>Asleep</span></div>`}</div></div><div class="under">${face(id)}<b>${esc(label(id))}</b><span class="soft">${a.on ? step : a.step ? esc(a.step) : 'Not started yet'}</span></div>${a.on ? `<small class="soft">Updated ${esc(ago(a.updatedAt))}</small>` : ''}</div>`;
 }
 
 function render() {

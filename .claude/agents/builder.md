@@ -13,7 +13,7 @@ You build one ticket. The lead gives you: your agent name, the ticket, the workt
 
 Never merge, push, deploy, or switch branches. Do not start other agents. Stop only processes you started.
 
-Status: at each real step (reading, building, testing, finished) update `agents/<your name>` on the board with `db_write`, as described in `docs/board-data.md`. Keep `step` under 60 characters. If the board fails, carry on and mention it. Never change tickets.
+Status: at each real step (reading, building, testing, finished) update `agents/<your name>` on the board with `db_write`, as described in `docs/board-data.md`. Keep `step` under 60 characters, and set `file` to the file you are changing. The user watches this live, so never let it go stale. If the board fails, carry on and mention it. Never change tickets.
 
 If a criterion is impossible or unclear, stop and say exactly what you need to know.
 
