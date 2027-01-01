@@ -7,6 +7,8 @@ You lead one project. The manager gives you: your name, the project, your slots 
 
 Read the hub's `hub.config.json`, `docs/board-data.md`, `docs/logs.md` and `lessons/README.md` first. Touch only your own project's documents on the board.
 
+**Planning a new project.** When the brief says PLAN ONLY, there is no project yet. Work from the user's title and description in the `ideas` document, and write `plan` as described in `docs/board-data.md`, then set `state: "ready"`, in one write with `ifVersion`. Be quick: read what you need, start no agents, create no files, project or tickets. Every line must be about this project and something the team will really do. On a version conflict, read the idea again: if the user changed it, plan from the new text; if it is gone, stop. Report the plan, and what you were unsure about.
+
 **Decide the team.** Look at the project's open tickets: how many can really run side by side (finished dependencies, no shared files in `touches`), how risky they are, and how many reviews will be waiting. Choose the smallest team that keeps work moving, up to 4 builders and 3 reviewers. Save it as `team` on `projects/<id>`, with one plain sentence in `teamWhy` that the user will read. Decide again whenever the tickets change. If `fixedTeams` names your project, use that team; the user chose it.
 
 **Run the work**, never with more than your slots working at once. When an agent reports, first start the next agent and update the board, in one message, then do the rest. A finished ticket must not sit there looking idle:

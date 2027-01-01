@@ -16,11 +16,11 @@ The hook needs to know who the agent is, so **the first line of every brief is**
 LOG project=weather agent=weather-builder-1 ticket=weather-4
 ```
 
-Use the agent's board name. Leave out `ticket` for a lead or planner. Without this line the script has to guess, and the log can be missing.
+Use the agent's board name. Leave out `ticket` for a lead or planner. Without this line the script has to guess, and the log can be missing. A lead that plans a project before it exists has no log, because there is no app folder yet.
 
 `node scripts/agent-log.mjs sync` catches up on anything that was missed. `/work` runs it. If logs stop, read `.tmp/agent-log-error.txt`.
 
-The board's **Logs** window shows short copies: steps and results, without output or file contents. `node scripts/agent-log.mjs board` makes them and prints what is new. Read that, and if nothing in it is private, publish the files it lists to the board with `publish_files` (`mode` left out, so the page itself stays). Every publish reloads open boards, so do it once, at the end of `/work`.
+The board's **Logs** window shows short copies, for projects that are not archived: steps and results, without output or file contents. `node scripts/agent-log.mjs board` makes them and prints what is new. Read that, and if nothing in it is private, publish the files it lists to the board with `publish_files` (`mode` left out, so the page itself stays). Every publish reloads open boards, so do it once, at the end of `/work`.
 
 ## App logs
 - **Web apps** from the template have `app-log.js`. While `npm run dev` runs, it saves errors, warnings and failed requests. Tests switch it off with `APP_LOG=off`.

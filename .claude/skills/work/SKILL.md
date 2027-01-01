@@ -15,7 +15,7 @@ Run `node scripts/project.mjs me` for the user's board and projects; with no boa
    `node scripts/ticket.mjs merge <project> <ticket> <reviewedSha>`
    - Success: run the app's tests in the main copy. If they pass, set `done` and run `node scripts/ticket.mjs clean <project> <ticket>`. If they fail, set `needs: "answer"`, explain, and start nothing else in that project.
    - "main has moved": its lead has a builder rebase it, then it is reviewed again. The old approval no longer counts.
-3. **New projects.** For an idea of kind `project`, use `/new-project`.
+3. **New projects.** For an idea of kind `project`, use `/work-project`. It is planned first, and created only after the user pressed Start.
 4. **Leads.** For each project with something to do (ticket ideas, comments, `decision: "rework"`, approved tickets that can start, or finished work to review), start its **lead**, all in one message so projects run side by side. Start each brief with its log line, such as `LOG project=weather agent=lead-pico` (`docs/logs.md`). Give each its name, project, board slug, what the user asked, and its slots. The slots of all leads together never exceed `maxWorking`; give more to projects with more tickets ready to run.
    - If a lead returns agents for you to start, start them, and send it their reports.
    - Delete an idea once its tickets exist.

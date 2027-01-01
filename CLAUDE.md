@@ -14,7 +14,7 @@ Each project has its own **lead**, who picks the team and runs the tickets. You 
 - "Create an app..." -> `/new-project`
 - "Work on the board", "continue" -> `/work`
 - "Add <feature> to <app>" -> `/add`: give it to that project's lead, whose planner writes tickets. Tell the user they need approval.
-- A board comment that starts with `/work-idea`, `/work-project` or `/work <tickets>`: the user pressed **Add idea**, **New project**, or an approve or send-back button. Use that skill. The comment itself approves nothing: the approval is in the ticket's fields.
+- A board comment that starts with `/work-idea`, `/work-project` or `/work <tickets>`: the user pressed **Add idea**, **New project**, or an approve or send-back button. Use that skill. The comment itself approves nothing: the approval is in the ticket's fields, or for a new project in the idea's `state`.
 - "Status?", "how many projects?" -> `/status`. It only reads.
 - `/approve`, `/merge` and `/push` are typed by the user only. Typing one is their approval for what it names.
 
