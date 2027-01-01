@@ -133,6 +133,22 @@ dialog{border:1px solid var(--line);background:#1b1c1c;color:var(--ink);padding:
 dialog::backdrop{background:#000a}
 #idea{border-radius:14px;width:min(540px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:22px;overflow:auto}
 #idea h2{font-size:22px}
+.end{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:18px}.end p{flex:1 1 260px;font-size:14px}.end .acts{margin:0}
+#idea:not(.plan) :is(#iFace,#iCmd,#iCards,#iGoal .cap){display:none}
+#idea.plan{width:min(940px,calc(100vw - 24px));padding:26px 28px}.plan h2{font-size:24px}
+.plan .iTop{display:flex;gap:14px;align-items:center;--f:38px}.plan #iFace{display:flex}
+.plan .say{display:flex;align-items:center;gap:10px;background:#101211;border:1px solid var(--line);border-radius:12px;padding:0 16px;margin:18px 0}.plan .say:focus-within{border-color:#8a8d8c}
+.plan .say label{flex:none;margin:0;color:var(--amber);font-size:17px;white-space:nowrap}.plan .say label span{display:none}
+.plan #iTitle{border:0;background:none;margin:0;padding:0;min-height:54px;font-size:17px;outline:0}
+.plan .six{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.plan #iCards{display:contents}
+.plan .six .box{min-height:136px;padding:14px 16px}
+.cap{display:flex;align-items:center;gap:9px;color:var(--soft);font-size:15px;margin-bottom:10px}.cap .tick{margin-left:auto;color:var(--green)}.cap .tick[hidden]{display:none}
+.plan #iGoal:focus-within{border-color:#8a8d8c}.plan #iGoal>label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.plan #iDetails{border:0;background:none;margin:0;padding:0;outline:0;min-height:72px;max-height:190px;field-sizing:content;resize:none;font-size:16px;font-weight:600}.plan #iDetails::placeholder{font-weight:400}
+.six p{font-size:15px}.six .crowd{margin-bottom:10px}.six .crowd .tile{width:36px;height:36px;--f:24px}
+.six ul{list-style:none;margin:0;padding:0}.six li{display:flex;gap:10px;padding:3px 0;font-size:15px}.six li svg{flex:none;margin-top:6px;color:var(--green)}
+.steps{display:flex;flex-wrap:wrap;gap:7px}.steps span{background:#383a3a;border-radius:7px;padding:4px 10px;font-size:14px}.steps .amber{background:#4a2f17}
+@media(max-width:760px){.plan .six{grid-template-columns:minmax(0,1fr)}}
 #archive{border-radius:14px;width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:22px 26px 26px;overflow:auto}
 #archive h2{font-size:22px}#archive section{margin-top:18px}
 #logs{border-radius:14px;width:min(1080px,calc(100vw - 24px));height:min(760px,calc(100dvh - 24px));overflow:hidden}
@@ -226,11 +242,13 @@ figure{margin:0}figure img{display:block;width:100%;border:1px solid var(--line)
 
 <dialog id="idea" aria-labelledby="iHead">
   <form id="iForm">
-    <h2 id="iHead">Add idea</h2>
-    <p id="iNote" class="soft"></p>
-    <label for="iTitle">Title</label><input id="iTitle" maxlength="120" required>
-    <label for="iDetails">What should it do?</label><textarea id="iDetails" maxlength="4000"></textarea>
-    <div class="acts"><button class="go" type="submit">Save</button><button type="button" id="iClose">Cancel</button></div>
+    <div class="iTop"><span id="iFace"></span><h2 id="iHead">Add idea</h2></div>
+    <div class="say"><label for="iTitle"><b id="iCmd">/work-project</b><span>Title</span></label><input id="iTitle" maxlength="120" required></div>
+    <div class="six">
+      <div id="iGoal"><div class="cap" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.700"><circle cx="10" cy="10" r="7.500"/><circle cx="10" cy="10" r="3.500"/></svg>Goal<span class="tick" id="iTick" hidden></span></div><label for="iDetails">What should it do?</label><textarea id="iDetails" maxlength="4000"></textarea></div>
+      <div id="iCards"></div>
+    </div>
+    <div class="end"><p id="iNote" class="soft"></p><div class="acts"><button type="button" id="iClose">Cancel</button><button class="go" type="submit" id="iSave">Save</button></div></div>
   </form>
 </dialog>
 
@@ -550,6 +568,7 @@ function render() {
   $('hits').hidden = !q;
   if (q) { const hit = S.tickets.filter((t) => `${t.id} ${t.title} ${t.goal}`.toLowerCase().includes(q)).slice(0, 7); put($('hits'), hit.map((t) => `<button data-act="open" data-id="${esc(t.id)}">${esc(t.title)}<br><small class="soft">${esc(name(t.project))} · ${esc(COLS.find((c) => c[0] === colOf(t))?.[1])}</small></button>`).join('') || '<p class="soft">No tickets match</p>'); }
   detail();
+  if ($('idea').open) preview();
   archive();
   logs();
 }
@@ -709,8 +728,33 @@ async function tell(text, ok, undo) {
     toast(`${ok} ${e?.code === 'consent_required' ? 'It was not sent, because this page may not comment for you.' : 'It could not be sent to Claude.'} Type /work in the chat.`, undo);
   }
 }
+// What a new project starts with. Only things that are true before its lead has planned anything.
+const TICK = '<svg width="14" height="14" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.400" aria-hidden="true"><path d="M2 6.500l2.700 2.700L10 3"/></svg>';
+$('iTick').innerHTML = TICK;
+const SIGN = { Team: '<circle cx="7.500" cy="7" r="3"/><path d="M2 16.500c0-3 2.500-5 5.500-5s5.500 2 5.500 5M13 4.200a3 3 0 0 1 0 5.600M15 12c1.800.700 3 2.300 3 4.500"/>', Workflow: '<circle cx="5" cy="15" r="2"/><circle cx="5" cy="5" r="2"/><circle cx="15" cy="5" r="2"/><path d="M5 7v6M15 7c0 4-6 3-9 6"/>', Checks: '<path d="M10 2.500l6 2.200v4.800c0 4-2.600 6.700-6 8-3.400-1.300-6-4-6-8V4.700z"/>', Limits: '<rect x="4" y="9" width="12" height="8.500" rx="1.800"/><path d="M6.500 9V6.500a3.500 3.500 0 0 1 7 0V9"/>', Home: '<path d="M2.500 5.500A1.500 1.500 0 0 1 4 4h4l2 2h6a1.500 1.500 0 0 1 1.500 1.500v7A1.500 1.500 0 0 1 16 16H4a1.500 1.500 0 0 1-1.500-1.500z"/>' };
+function preview() {
+  const plan = ideaKind === 'project';
+  $('idea').classList.toggle('plan', plan); $('iGoal').classList.toggle('box', plan);
+  $('iTick').hidden = !$('iDetails').value.trim();
+  if (!plan) return;
+  const next = LEADS.find(([id]) => !live().some((p) => p.lead === id));
+  const part = (head, body) => `<section class="box" aria-label="${head}"><div class="cap"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SIGN[head]}</svg>${head}<span class="tick">${TICK}</span></div>${body}</section>`;
+  const list = (...rows) => `<ul>${rows.map((r) => `<li>${TICK}${r}</li>`).join('')}</ul>`;
+  put($('iFace'), face(next ? `lead-${next[0]}` : 'manager'));
+  put($('iCards'), part('Team', `<div class="crowd">${[...(next ? [`lead-${next[0]}`] : []), 'new-planner-1', 'new-builder-1', 'new-reviewer-1'].map((x) => `<span class="tile">${face(x)}</span>`).join('')}</div><p>${next ? `${next[1]} leads it` : 'A new lead runs it'} and picks the team</p>`)
+    + part('Workflow', '<div class="steps"><span>Planned</span><span>Building</span><span>Proving</span><span class="amber">Needs you</span><span>Merged</span></div>')
+    + part('Checks', list('A fresh agent reviews every ticket', 'Done means merged, with proof'))
+    + part('Limits', list('Building waits for your yes', 'Payments and publishing wait for you'))
+    + part('Home', list('Its own folder and history', 'Stays on this PC until you ask for GitHub')));
+}
+$('iDetails').addEventListener('input', () => { $('iTick').hidden = !$('iDetails').value.trim(); });
 const ideaText = () => {
-  $('iHead').textContent = ideaKind === 'project' ? 'New project' : `Add idea to ${name(ideaFor)}`;
+  const plan = ideaKind === 'project';
+  $('iHead').textContent = plan ? 'New project' : `Add idea to ${name(ideaFor)}`;
+  $('iTitle').placeholder = plan ? 'Name your project' : ''; $('iDetails').placeholder = plan ? 'What should it do?' : '';
+  $('iTitle').setAttribute('aria-label', plan ? 'Project name' : 'Title');
+  $('iSave').textContent = plan ? 'Create project' : 'Save';
+  preview();
   const say = (when) => { $('iNote').textContent = `${when}, a planner turns it into tickets. You approve them before anything is built.`; };
   say('When you save');
   canTell().then((c) => { if (!c) say('At the next /work'); });
@@ -738,7 +782,7 @@ const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ openId, text: $('cText').value, idea: $('idea').open ? ideaKind : null, ideaFor, title: $('iTitle').value, details: $('iDetails').value }));
 const restore = (d) => {
   if (d?.openId) { ACTS.open(d.openId); $('cText').value = d.text || ''; }
-  if (d?.idea) { ideaKind = d.idea; ideaFor = d.ideaFor || filter; ideaText(); $('iTitle').value = d.title || ''; $('iDetails').value = d.details || ''; $('idea').showModal(); }
+  if (d?.idea) { ideaKind = d.idea; ideaFor = d.ideaFor || filter; ideaText(); $('iTitle').value = d.title || ''; $('iDetails').value = d.details || ''; preview(); $('idea').showModal(); }
 };
 if (hot?.ready) hot.ready(restore); else restore(hot?.data);
 
