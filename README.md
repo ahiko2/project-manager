@@ -18,8 +18,11 @@ Your board is private to your Claude account. New projects, ideas and approvals 
 ## Start on a new PC
 1. Install the Claude app and [Git](https://git-scm.com/downloads), and sign in to both Claude and GitHub.
 2. Download this repo: `git clone https://github.com/ahiko2/project-manager.git`
-3. Double-click `setup.cmd`.
-4. Open the folder in the Claude app (Code tab) and type `/work`.
+3. Run the setup, in the `setup` folder:
+   - **Windows:** double-click `setup.cmd`
+   - **Mac:** double-click `setup.command`
+   - **Linux:** run `sh setup/setup.sh` in a terminal
+4. Open the folder in the Claude app (Code tab), or run `claude` in it, and type `/work`.
 
 **New here?** Claude makes your own private board the first time. You start with no apps and never see anyone else's.
 

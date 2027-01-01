@@ -2,7 +2,7 @@
 # -CheckOnly reports without changing anything.
 param([switch]$CheckOnly)
 
-$hub = $PSScriptRoot
+$hub = Split-Path -Parent $PSScriptRoot
 $script:problems = @()
 function Write-Ok($t) { Write-Host "  OK    $t" -ForegroundColor Green }
 function Write-Todo($t) { Write-Host "  TODO  $t" -ForegroundColor Yellow; $script:problems += $t }
