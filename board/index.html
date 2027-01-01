@@ -40,6 +40,7 @@ header h1{font-size:23px;letter-spacing:-.01em}
 
 .rail{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0 18px}
 .rail button{width:54px;height:54px;padding:5px 0 4px;display:grid;place-items:center;gap:1px;font-size:12px;border:0;background:none;color:var(--soft)}
+.rail #goHelp{margin-top:auto}
 .rail button:hover,.rail button[aria-pressed=true]{background:#2b2d2d;color:var(--ink)}
 
 main{background:var(--panel);border:1px solid #2a2c2c;border-radius:16px 0 0 0;border-width:1px 0 0 1px;overflow:hidden;position:relative}
@@ -131,6 +132,11 @@ dialog{border:1px solid var(--line);background:#1b1c1c;color:var(--ink);padding:
 dialog::backdrop{background:#000a}
 #idea{border-radius:14px;width:min(540px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:22px;overflow:auto}
 #idea h2{font-size:22px}
+#help{border-radius:14px;width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:22px 26px 26px;overflow:auto}
+#help h2{font-size:22px}#help h3{font-size:16px;margin:24px 0 6px}
+#help ol{margin:0;padding-left:22px}#help li{padding:5px 0 5px 4px}#help li::marker{color:var(--amber);font-weight:600}
+#help dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 18px;margin:0}#help dt{font-weight:600}#help dd{margin:0;color:var(--soft)}
+#help code{font:14px/1.4 ui-monospace,Consolas,monospace;background:#2b2d2d;border-radius:5px;padding:2px 6px}
 #ticket{margin:0 0 0 auto;width:min(580px,100vw);height:100dvh;max-height:none;max-width:none;border-width:0 0 0 1px;transition:translate .22s cubic-bezier(.2,0,0,1)}
 @starting-style{#ticket[open]{translate:60px 0}}
 #ticket[open]{display:flex;flex-direction:column}
@@ -174,6 +180,7 @@ figure{margin:0}figure img{display:block;width:100%;border:1px solid var(--line)
   <button id="goMap" title="Map" aria-label="Map"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="7" y="2" width="6" height="5" rx="1.3"/><rect x="1.5" y="13" width="6" height="5" rx="1.3"/><rect x="12.500" y="13" width="6" height="5" rx="1.3"/><path d="M10 7v3M4.500 13v-3h11v3"/></svg>Map</button>
   <button id="goBoard" title="Board" aria-label="Board"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.700"><rect x="2" y="3" width="4" height="14" rx="1.300"/><rect x="8" y="3" width="4" height="9" rx="1.300"/><rect x="14" y="3" width="4" height="12" rx="1.300"/></svg>Board</button>
   <button id="newIdea" title="Add idea" aria-label="Add idea"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round"><path d="M10 4v12M4 10h12"/></svg>Idea</button>
+  <button id="goHelp" title="How to use" aria-label="Info: how to use" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 9.200v4.600M10 6.200v.01"/></svg>Info</button>
 </nav>
 <main>
   <p id="wait" class="soft">Loading your projects…</p>
@@ -208,6 +215,39 @@ figure{margin:0}figure img{display:block;width:100%;border:1px solid var(--line)
     <label for="iDetails">What should it do?</label><textarea id="iDetails" maxlength="4000"></textarea>
     <div class="acts"><button class="go" type="submit">Save</button><button type="button" id="iClose">Cancel</button></div>
   </form>
+</dialog>
+
+<dialog id="help" aria-labelledby="hHead">
+  <div class="bar"><h2 id="hHead">How to use</h2><button id="hClose" class="push">Close</button></div>
+  <p class="soft">You talk to Claude in Claude Code. This board shows the work and takes your approvals.</p>
+  <h3>From idea to finished app</h3>
+  <ol>
+    <li>Open your <b>project-manager</b> folder in Claude Code.</li>
+    <li>Say what you want, such as <code>Create an app that tracks my spending</code> or <code>Add search to Notes</code>. You can also save it here with <b>Idea</b>.</li>
+    <li>Claude splits it into tickets. Open your app here and press <b>Approve</b> on the ones you want. Nothing is built before that.</li>
+    <li>Type <code>/work</code> in Claude Code. The app’s lead starts its team.</li>
+    <li>When a ticket is tested, look at its proof and press <b>Approve merge</b>, or write a comment and send it back.</li>
+    <li>Type <code>/work</code> again. Approved work is merged and the next tickets start.</li>
+  </ol>
+  <p class="ask">Clicks here are saved, but they don’t start Claude. It acts on them the next time you type <code>/work</code>.</p>
+  <h3>What you can type in Claude Code</h3>
+  <dl>
+    <dt><code>/work</code></dt><dd>Carry on: build, review and merge what you approved</dd>
+    <dt><code>/status</code></dt><dd>See what is going on, without changing anything</dd>
+    <dt><code>/approve</code></dt><dd>Approve tickets by name, instead of clicking here</dd>
+    <dt><code>/merge</code></dt><dd>Approve a merge by name, instead of clicking here</dd>
+    <dt><code>/push</code></dt><dd>Send finished work to GitHub</dd>
+  </dl>
+  <h3>The columns</h3>
+  <dl>
+    <dt>Planned</dt><dd>Ideas, and tickets waiting for their turn</dd>
+    <dt>Building</dt><dd>A builder is working on it</dd>
+    <dt>Proving</dt><dd>Another agent is testing it in the real app</dd>
+    <dt class="amber">Needs you</dt><dd>Waiting for your approval or an answer</dd>
+    <dt>Merged</dt><dd>Tested and part of the app</dd>
+  </dl>
+  <h3>Already have an app?</h3>
+  <p class="soft">Tell Claude <code>Add my project at C:\path\to\app</code>, or give its GitHub link.</p>
 </dialog>
 <div id="toast" role="status" popover="manual"></div>
 
@@ -507,12 +547,14 @@ $('logo').innerHTML = face('lead-basil');
 $('rules').innerHTML = ['A fresh agent reviews every ticket', 'Done means merged, with proof', 'Payments and publishing wait for you'].map((r) => `<li><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.600"><path d="M2 6.500l2.700 2.700L10 3"/></svg>${r}</li>`).join('');
 $('tClose').addEventListener('click', () => $('ticket').close());
 $('ticket').addEventListener('close', () => { if (openId) drafts[openId] = $('cText').value; openId = null; });
+$('goHelp').addEventListener('click', () => $('help').showModal());
+$('hClose').addEventListener('click', () => $('help').close());
 // A click outside a window closes it. The idea window stays open while it holds text.
-for (const id of ['ticket', 'idea']) {
+for (const id of ['ticket', 'idea', 'help']) {
   const box = $(id), outside = (e) => { const r = box.getBoundingClientRect(); return e.target === box && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
   let began = false;
   box.addEventListener('pointerdown', (e) => { began = outside(e); });
-  box.addEventListener('click', (e) => { if (began && outside(e) && (id === 'ticket' || !($('iTitle').value + $('iDetails').value).trim())) box.close(); began = false; });
+  box.addEventListener('click', (e) => { if (began && outside(e) && (id !== 'idea' || !($('iTitle').value + $('iDetails').value).trim())) box.close(); began = false; });
 }
 
 const comment = (id, text) => db.collection('comments').add({ ticket: id, text, at: now(), by: 'you', handled: false });
