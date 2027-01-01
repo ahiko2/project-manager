@@ -1,0 +1,38 @@
+# Board data
+
+The board is an artifact with its own database. Its slug is `board.slug` in `hub.config.json`.
+Load the tools with ToolSearch: `select:mcp__claude-artifacts__db_list,mcp__claude-artifacts__db_get,mcp__claude-artifacts__db_query,mcp__claude-artifacts__db_write,mcp__claude-artifacts__upload_asset`.
+
+Changing a document that exists needs `ifVersion` from your latest read. On a conflict, read again and redo the change; the user may have just clicked something. Use `update` for single fields and `set` only to create. Times are ISO strings in UTC.
+
+| Document | Written by | Fields |
+|---|---|---|
+| `hub/state` | manager | `lastCheck`, `state`: `working` or `idle`, `note` |
+| `projects/<id>` | manager | `title`, `description`, `path`, `remote`, `createdAt` |
+| `ideas/<auto>` | the board's buttons | `kind`: `ticket` or `project`, `project`, `title`, `details`, `state`: `new`, `at` |
+| `tickets/<project>-<n>` | manager, board buttons | see below |
+| `logs/<ticket>` | manager | `entries`: list of `{at, who, text}`, newest last, keep the last 60 |
+| `comments/<auto>` | the board | `ticket`, `text`, `at`, `by`: `you`, `handled`: false. The manager sets `handled: true` |
+| `agents/<name>` | that agent | `role`, `project`, `ticket`, `state`: `working` or `idle`, `step`, `updatedAt` |
+
+Agent names: `manager`, `planner-1`, `builder-1`, `builder-2`, `reviewer-1`, `cleaner-1`.
+
+## Ticket fields
+- `project`, `title`, `goal`, `criteria` (list of strings a reviewer can check), `priority` (1 high, 2 normal, 3 low), `order` (number)
+- `status`: `backlog`, `todo`, `wip`, `review`, `done`
+- `needs`: `null`, `start` (approve the ticket), `merge` (approve the merge), `answer` (question for the user, in `question`)
+- `deps`: ticket ids that must be done first. `touches`: files or folders it is expected to change
+- `approvedAt`: set when the user approves the start
+- `decision`: `merge` or `rework`, set by the user in review, with `decidedAt`. Clear both to `null` after acting
+- `assignee`, `branch`, `reviewedSha`, `failedReviews` (number)
+- `proof`: `{summary, tests, shots: [{id, label}]}`; `id` is the `opaque_id` that `upload_asset` returned
+- `createdAt`, `updatedAt`
+
+## How a ticket moves
+| From | To | When |
+|---|---|---|
+| backlog (`needs: start`) | todo | the user approves |
+| todo | wip | dependencies are done and a builder is free |
+| wip | review | the builder reports a commit with passing tests |
+| review | wip | the review failed, or the user chose rework |
+| review (`needs: merge`) | done | the user approved and `ticket.mjs merge` succeeded |

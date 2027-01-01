@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Project board</title>
+<meta name="claude:search" content="A kanban board for software projects built by Claude agents, like a small Jira. Tickets move through Backlog, Todo, WIP, Review and Done. A person adds ideas, approves tickets and merges, comments, and watches which agents are working. Sky blue header over white columns.">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1726);--ink:light-dark(#10223a,#e8f1f8);--soft:light-dark(#4b5d73,#a5b8ca);--band:light-dark(#4fb3e8,#14557a);--col:light-dark(#e9f4fb,#112337);--card:light-dark(#fff,#1a3049);--line:light-dark(#c8dcea,#2b4662);--hot:#ff7a1a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;font-weight:600;line-height:1.1;margin:0;overflow-wrap:anywhere}
+p{margin:0;overflow-wrap:anywhere}
+.band{padding-inline:max(16px,3vw)}
+header{background:var(--band);padding-block:22px 18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.push{margin-left:auto}
+h1{font-size:34px}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:0 14px;cursor:pointer}
+button.go{background:var(--hot);border-color:var(--hot);color:#10223a;font-weight:600}
+header button:not(.go),header select{border-color:transparent}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#agents{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:14px;font-size:14px}
+#agents b{font-weight:600}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--hot);margin-right:6px}
+#needs{padding-block:18px 0}
+#needs h2{font-size:21px;margin-bottom:8px}
+#needs div{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+#needs p{flex:1 1 220px}
+#needs small,.card small{color:var(--soft);font-size:13px}
+#cols{display:grid;grid-template-columns:repeat(5,minmax(210px,1fr));gap:12px;overflow-x:auto;padding-block:18px 32px;scroll-snap-type:x proximity;align-items:start}
+#cols section{background:var(--col);border-radius:12px;padding:12px;min-height:46vh;scroll-snap-align:start}
+#cols h2{font-size:18px;display:flex;justify-content:space-between;margin-bottom:10px}
+#cols h2 span{color:var(--soft)}
+.card{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;min-height:44px}
+.card:hover{border-color:var(--ink)}
+.card strong{display:block;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.card em{display:block;font-style:normal;font-size:14px;margin-top:5px;overflow-wrap:anywhere}
+.tag{display:table;background:var(--hot);color:#10223a;border-radius:6px;padding:1px 8px;font-size:13px;font-weight:600;margin-top:6px}
+.empty{color:var(--soft);font-size:14px}
+dialog{border:0;border-radius:14px;background:var(--bg);color:var(--ink);width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:20px;overflow:auto}
+dialog::backdrop{background:#0b1726aa}
+dialog h2{font-size:26px;margin:4px 0 12px}
+dialog h3{font-size:18px;margin:20px 0 6px}
+dialog ul{margin:0;padding-left:20px}dialog li{overflow-wrap:anywhere}
+label{display:block;font-weight:500;margin-top:12px}
+input,textarea,label select{display:block;width:100%;margin-top:4px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:9px 12px}
+textarea{min-height:88px;resize:vertical}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.log{list-style:none;padding:0}.log li{padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+.log small{color:var(--soft);display:block;font-size:13px}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+figure{margin:0}figure img{display:block;width:100%;border:1px solid var(--line);border-radius:8px}figcaption{font-size:14px;color:var(--soft)}
+#toast{position:fixed;left:50%;bottom:20px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;max-width:calc(100vw - 32px);z-index:9}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="row">
+    <h1>Project board</h1>
+    <select id="filter" class="push" aria-label="Project"><option value="">All projects</option></select>
+    <button id="newProject">New project</button>
+    <button id="newIdea" class="go">Add idea</button>
+  </div>
+  <div id="agents" aria-live="polite">Loading the board…</div>
+</header>
+<section id="needs" class="band" hidden><h2>Needs you</h2><div id="needList" style="display:block;border:0;padding:0"></div></section>
+<main id="cols" class="band" tabindex="0" aria-label="Tickets by status"></main>
+
+<dialog id="ticket" aria-labelledby="tTitle">
+  <div class="row"><small id="tMeta"></small><button id="tClose" class="push">Close</button></div>
+  <h2 id="tTitle"></h2>
+  <div id="tBody"></div>
+  <form id="cForm">
+    <label for="cText">Comment for the agents</label>
+    <textarea id="cText" maxlength="4000"></textarea>
+    <div class="acts">
+      <button type="submit">Add comment</button>
+      <button type="button" id="rework" hidden>Send back with this comment</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="idea" aria-labelledby="iHead">
+  <form id="iForm">
+    <h2 id="iHead">Add idea</h2>
+    <label id="iProjWrap" for="iProj">Project<select id="iProj"></select></label>
+    <label for="iTitle">Title</label><input id="iTitle" maxlength="120" required>
+    <label for="iDetails">What should it do?</label><textarea id="iDetails" maxlength="4000"></textarea>
+    <div class="acts"><button class="go" type="submit">Save</button><button type="button" id="iClose">Cancel</button></div>
+  </form>
+</dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const COLS = [['backlog', 'Backlog'], ['todo', 'Todo'], ['wip', 'WIP'], ['review', 'Review'], ['done', 'Done']];
+const NEED = { start: 'Approve to start', merge: 'Ready to merge', answer: 'Question for you' };
+const S = { projects: [], tickets: [], ideas: [], agents: [], comments: [], logs: [], hub: [] };
+const loaded = new Set();
+let db = null, openId = null, ideaKind = 'ticket', note = 'Loading the board…', filter = '', busy = false;
+try { filter = localStorage.getItem('filter') || ''; } catch {}
+
+const ago = (iso) => {
+  const m = Math.round((Date.now() - Date.parse(iso)) / 6e4);
+  return Number.isNaN(m) ? '' : m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
+};
+const put = (el, html) => { if (el._h !== html) { el._h = html; el.innerHTML = html; } };
+let timer;
+const toast = (t) => { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(timer); timer = setTimeout(() => { $('toast').hidden = true; }, 5000); };
+const name = (id) => S.projects.find((p) => p.id === id)?.title || id || '';
+const shown = (x) => !filter || x.project === filter;
+const needs = (t) => t.decision ? null : NEED[t.needs] ? t.needs : null;
+const waiting = (t) => t.decision === 'merge' ? 'Merge approved, waiting for Claude' : t.decision === 'rework' ? 'Sent back, waiting for Claude' : '';
+const button = (act, id, text, go) => `<button data-act="${act}" data-id="${esc(id)}"${go ? ' class="go"' : ''}>${text}</button>`;
+const list = (x) => Array.isArray(x) ? x : [];
+
+function card(t) {
+  const a = S.agents.find((x) => x.ticket === t.id && x.state === 'working');
+  const line = a ? `${a.id}: ${a.step || 'working'}` : waiting(t);
+  return `<button class="card" data-act="open" data-id="${esc(t.id)}"><strong>${esc(t.title)}</strong><small>${esc(t.id)}${t.priority === 1 ? ' · High' : t.priority === 3 ? ' · Low' : ''}</small>${line ? `<em>${esc(line)}</em>` : ''}${needs(t) ? `<span class="tag">${NEED[t.needs]}</span>` : ''}</button>`;
+}
+
+function render() {
+  const sel = $('filter');
+  put(sel, '<option value="">All projects</option>' + S.projects.map((p) => `<option value="${esc(p.id)}">${esc(p.title || p.id)}</option>`).join(''));
+  if (loaded.has('projects') && filter && !S.projects.some((p) => p.id === filter)) filter = '';
+  sel.value = filter;
+  put($('iProj'), S.projects.map((p) => `<option value="${esc(p.id)}">${esc(p.title || p.id)}</option>`).join(''));
+
+  const hub = S.hub.find((h) => h.id === 'state');
+  const work = S.agents.filter((a) => a.state === 'working' && a.id !== 'manager');
+  put($('agents'), note ? esc(note) : [
+    hub ? `<span>${hub.state === 'working' ? '<i class="dot"></i>Claude is working' : 'Claude is idle'}, last checked ${esc(ago(hub.lastCheck))}</span>` : '<span>Claude has not checked in yet</span>',
+    ...work.map((a) => `<span><b>${esc(a.id)}</b> ${esc(a.ticket || a.project)}: ${esc(a.step || 'working')} (${esc(ago(a.updatedAt))})</span>`),
+  ].join(''));
+
+  const sort = (a, b) => (a.priority || 2) - (b.priority || 2) || (a.order || 0) - (b.order || 0);
+  const tickets = S.tickets.filter(shown).sort(sort);
+  const ask = tickets.filter(needs);
+  $('needs').hidden = !ask.length;
+  put($('needList'), ask.map((t) => `<div><p><b>${esc(t.title)}</b><br><small>${esc(t.id)} · ${esc(t.needs === 'answer' ? t.question : NEED[t.needs])}</small></p>${button('open', t.id, 'Open')}${t.needs === 'start' ? button('start', t.id, 'Approve', 1) : t.needs === 'merge' ? button('merge', t.id, 'Approve merge', 1) : ''}</div>`).join(''));
+
+  const ready = loaded.has('tickets');
+  const ideas = S.ideas.filter((i) => i.state === 'new' && (i.kind === 'project' ? !filter : shown(i)));
+  put($('cols'), COLS.map(([k, label]) => {
+    const ts = tickets.filter((t) => t.status === k);
+    if (k === 'done') ts.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+    const extra = k === 'backlog' ? ideas.map((i) => `<div class="card"><strong>${esc(i.title)}</strong><small>${i.kind === 'project' ? 'New project' : esc(name(i.project))}</small><em>Waiting for the planner</em>${button('dropIdea', i.id, 'Remove')}</div>`).join('') : '';
+    const empty = !ready ? '' : k === 'backlog' ? 'Add an idea and the planner will turn it into tickets.' : 'Nothing here.';
+    return `<section aria-label="${label}"><h2>${label}<span>${ready ? ts.length + (k === 'backlog' ? ideas.length : 0) : ''}</span></h2>${extra}${ts.map(card).join('') || (extra ? '' : `<p class="empty">${empty}</p>`)}</section>`;
+  }).join(''));
+  detail();
+}
+
+function detail() {
+  if (!openId) return;
+  const t = S.tickets.find((x) => x.id === openId);
+  if (!t) { if (loaded.has('tickets')) $('ticket').close(); return; }
+  const col = COLS.find((c) => c[0] === t.status)?.[1] || t.status;
+  $('tMeta').textContent = `${t.id} · ${name(t.project)} · ${col}${t.assignee ? ` · ${t.assignee}` : ''}`;
+  $('tTitle').textContent = t.title || t.id;
+  const acts = [
+    needs(t) === 'start' && button('start', t.id, 'Approve', 1),
+    needs(t) === 'merge' && button('merge', t.id, 'Approve merge', 1),
+    t.status === 'todo' && button('hold', t.id, 'Move back to Backlog'),
+    t.decision && button('undo', t.id, 'Undo my decision'),
+  ].filter(Boolean).join('');
+  const p = t.proof || {};
+  const shots = list(p.shots).filter((s) => /^[\w-]+$/.test(s?.id || ''));
+  const log = [
+    ...list(S.logs.find((l) => l.id === t.id)?.entries),
+    ...S.comments.filter((c) => c.ticket === t.id).map((c) => ({ at: c.at, who: c.handled ? 'You' : 'You (not read yet)', text: c.text })),
+  ].sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  put($('tBody'), [
+    `<p>${esc(t.goal)}</p>`,
+    t.question && t.needs === 'answer' ? `<h3>Question for you</h3><p>${esc(t.question)}</p>` : '',
+    waiting(t) ? `<p><span class="tag">${waiting(t)}</span></p>` : '',
+    acts ? `<div class="acts">${acts}</div>` : '',
+    t.status !== 'done' ? `<label for="prio">Priority<select id="prio">${[[1, 'High'], [2, 'Normal'], [3, 'Low']].map(([v, l]) => `<option value="${v}"${(t.priority || 2) === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : '',
+    `<h3>Done when</h3><ul>${list(t.criteria).map((c) => `<li>${esc(c)}</li>`).join('')}</ul>`,
+    list(t.deps).length ? `<h3>Waits for</h3><p>${esc(t.deps.join(', '))}</p>` : '',
+    p.summary || p.tests || shots.length ? `<h3>Proof</h3><p>${esc(p.summary)}</p><p>${esc(p.tests)}</p><div class="shots">${shots.map((s) => `<figure><a href="/_blob/${s.id}"><img src="/_blob/${s.id}" alt="${esc(s.label)}"></a><figcaption>${esc(s.label)}</figcaption></figure>`).join('')}</div>` : '',
+    t.branch ? `<h3>Branch</h3><p>${esc(t.branch)}</p>` : '',
+    `<h3>Activity</h3>${log.length ? `<ul class="log">${log.map((l) => `<li><small>${esc(l.who)}, ${esc(ago(l.at))}</small>${esc(l.text)}</li>`).join('')}</ul>` : '<p class="empty">Nothing yet.</p>'}`,
+  ].join(''));
+  $('rework').hidden = needs(t) !== 'merge';
+}
+
+async function write(fn, ok) {
+  if (!db) return toast('The board is not connected, so nothing was saved.');
+  if (busy) return;
+  busy = true;
+  try { await fn(); if (ok) toast(ok); return true; }
+  catch (e) { toast(`Not saved: ${e?.message || 'unknown error'}`); }
+  finally { busy = false; }
+}
+const now = () => new Date().toISOString();
+const ticket = (id, data) => db.doc(`tickets/${id}`).update({ ...data, updatedAt: now() });
+const later = ' Claude acts on it at the next /work.';
+const ACTS = {
+  open(id) { if (openId !== id) $('cText').value = ''; openId = id; detail(); if (!$('ticket').open) $('ticket').showModal(); },
+  start: (id) => write(() => ticket(id, { status: 'todo', needs: null, approvedAt: now() }), 'Approved.' + later),
+  hold: (id) => write(() => ticket(id, { status: 'backlog', needs: 'start', approvedAt: null }), 'Moved back to Backlog.'),
+  merge: (id) => write(() => ticket(id, { decision: 'merge', decidedAt: now() }), 'Merge approved.' + later),
+  undo: (id) => write(() => ticket(id, { decision: null, decidedAt: null }), 'Decision removed.'),
+  dropIdea: (id) => write(() => db.doc(`ideas/${id}`).delete(), 'Idea removed.'),
+};
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]');
+  if (b) ACTS[b.dataset.act]?.(b.dataset.id);
+});
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'prio' && openId) write(() => ticket(openId, { priority: Number(e.target.value) }), 'Priority saved.');
+});
+$('filter').addEventListener('change', (e) => { filter = e.target.value; try { localStorage.setItem('filter', filter); } catch {} render(); });
+$('tClose').addEventListener('click', () => $('ticket').close());
+$('ticket').addEventListener('close', () => { openId = null; });
+
+const comment = (id, text) => db.collection('comments').add({ ticket: id, text, at: now(), by: 'you', handled: false });
+$('cForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const id = openId, text = $('cText').value.trim();
+  if (!id || !text) return toast('Write a comment first.');
+  if (await write(() => comment(id, text), 'Comment added.' + later)) $('cText').value = '';
+});
+$('rework').addEventListener('click', async () => {
+  const id = openId, text = $('cText').value.trim();
+  if (!id || !text) return toast('Say what should change first.');
+  if (await write(async () => { await comment(id, text); await ticket(id, { decision: 'rework', decidedAt: now() }); }, 'Sent back.' + later)) $('cText').value = '';
+});
+
+function openIdea(kind) {
+  if (kind === 'ticket' && !S.projects.length) return toast('Create a project first.');
+  ideaKind = kind;
+  $('iHead').textContent = kind === 'project' ? 'New project' : 'Add idea';
+  $('iProjWrap').hidden = kind === 'project';
+  if (filter) $('iProj').value = filter;
+  $('idea').showModal();
+}
+$('newIdea').addEventListener('click', () => openIdea('ticket'));
+$('newProject').addEventListener('click', () => openIdea('project'));
+$('iClose').addEventListener('click', () => $('idea').close());
+$('iForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const title = $('iTitle').value.trim();
+  if (!title) return toast('Give it a title.');
+  const row = { kind: ideaKind, project: ideaKind === 'project' ? null : $('iProj').value, title, details: $('iDetails').value.trim(), state: 'new', at: now() };
+  if (await write(() => db.collection('ideas').add(row), 'Saved.' + later)) { $('iForm').reset(); $('idea').close(); }
+});
+
+// Keep unsent text when a new version of this page loads.
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ openId, text: $('cText').value, idea: $('idea').open ? ideaKind : null, title: $('iTitle').value, details: $('iDetails').value }));
+const restore = (d) => {
+  if (d?.openId) { ACTS.open(d.openId); $('cText').value = d.text || ''; }
+  if (d?.idea) { ideaKind = d.idea; $('iHead').textContent = d.idea === 'project' ? 'New project' : 'Add idea'; $('iProjWrap').hidden = d.idea === 'project'; $('iTitle').value = d.title || ''; $('iDetails').value = d.details || ''; $('idea').showModal(); }
+};
+if (hot?.ready) hot.ready(restore); else restore(hot?.data);
+
+render();
+setInterval(render, 30000);
+(async () => {
+  const slow = setTimeout(() => { note = 'The board data is taking a while to load. What you see may be out of date.'; render(); }, 10000);
+  db = await window.claude?.use('db') ?? null;
+  if (!db) { clearTimeout(slow); note = 'The board data is not available in this view. Open the board from your Claude account.'; render(); return; }
+  for (const key of Object.keys(S)) {
+    db.collection(key).onSnapshot((snap) => {
+      S[key] = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+      loaded.add(key);
+      if (key === 'tickets' && !snap.metadata.fromCache) { clearTimeout(slow); note = ''; }
+      render();
+    }, (err) => { clearTimeout(slow); note = `The board lost its connection (${err.code}). Reopen it to reconnect.`; render(); });
+  }
+})();
+}
+</script>
+</body>
+</html>

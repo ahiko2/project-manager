@@ -1,0 +1,10 @@
+{
+  "projects": [
+    {
+      "id": "test1",
+      "title": "Notes",
+      "path": "projects/test1",
+      "remote": null
+    }
+  ]
+}

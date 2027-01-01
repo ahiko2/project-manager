@@ -1,0 +1,13 @@
+{
+  "board": {"slug":"1758f608-5e3d-405e-a371-7526d5e05cf5","url":"https://claude.ai/artifact/3tDaXS3odwDQCJeNgV2sT2"},
+  "approval": { "start": "human", "merge": "human" },
+  "maxWorking": 4,
+  "maxFailedReviews": 2,
+  "agents": {
+    "planner": { "count": 1, "model": "inherit" },
+    "builder": { "count": 2, "model": "inherit" },
+    "reviewer": { "count": 1, "model": "inherit" },
+    "cleaner": { "count": 0, "model": "inherit" }
+  },
+  "projectOverrides": {}
+}
