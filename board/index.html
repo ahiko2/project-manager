@@ -136,6 +136,7 @@ dialog::backdrop{background:#000a}
 #logs{border-radius:14px;width:min(1080px,calc(100vw - 24px));height:min(760px,calc(100dvh - 24px));overflow:hidden}
 #logs[open]{display:grid;grid-template:auto minmax(0,1fr)/210px minmax(0,1fr)}
 #logs>.bar{grid-column:1/-1;padding:16px 20px;border-bottom:1px solid var(--line)}#logs h2{font-size:22px;margin-right:12px}
+#lApps{width:auto;min-width:200px;max-width:420px;margin:0 auto 0 0;text-overflow:ellipsis}
 #logs [aria-pressed=true]{background:#3a3c3c;border-color:#565959}
 #lWho{overflow:auto;padding:12px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
 #lWho button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;border-color:transparent;background:none;padding:6px 10px}#lWho button:hover{background:#2b2d2d}#lWho .pip{margin-left:auto}#lWho .pip::before{margin:0}
@@ -232,7 +233,7 @@ figure{margin:0}figure img{display:block;width:100%;border:1px solid var(--line)
 </dialog>
 
 <dialog id="logs" aria-labelledby="lHead">
-  <div class="bar"><h2 id="lHead">Logs</h2><div id="lApps" class="bar"></div><button id="lClose" class="push">Close</button></div>
+  <div class="bar"><h2 id="lHead">Logs</h2><select id="lApps" aria-label="Project"></select><button id="lClose" class="push">Close</button></div>
   <div id="lWho"></div>
   <div id="lText" tabindex="0" role="region" aria-label="Log"></div>
 </dialog>
@@ -513,7 +514,8 @@ const logHtml = (text) => text.split(/^(?==== (?:START|RESUME))/m).filter((s) =>
 }).join('')).join('');
 function logs(top) {
   if (!top && !$('logs').open) return;
-  put($('lApps'), S.projects.map((p) => `<button data-act="logApp" data-id="${esc(p.id)}" aria-pressed="${p.id === logApp}">${esc(p.title || p.id)}</button>`).join(''));
+  put($('lApps'), S.projects.map((p) => `<option value="${esc(p.id)}">${esc(p.title || p.id)}</option>`).join(''));
+  $('lApps').value = logApp;
   const files = list(logIndex?.files).filter((f) => f.project === logApp), order = ['lead', 'planner', 'builder', 'reviewer', 'cleaner'], at = (w) => order.indexOf(w.split('-')[0]);
   const whos = files.map((f) => String(f.agent)).sort((a, b) => at(a) - at(b) || a.localeCompare(b));
   put($('lWho'), `<button data-act="logWho" data-id="" aria-pressed="${!logWho}">Ticket history</button>${whos.map((w) => `<button data-act="logWho" data-id="${esc(w)}" aria-pressed="${w === logWho}">${face(logName(w))}<span>${esc(label(logName(w)))}</span>${doing(logName(w)).on ? '<span class="pip green" title="Working now"></span>' : ''}</button>`).join('')}${logIndex && !whos.length ? '<p class="empty">Agent logs appear here after the next /work</p>' : ''}`);
@@ -599,7 +601,6 @@ const ACTS = {
   hold: (id) => write(() => ticket(id, { status: 'backlog', needs: 'start', approvedAt: null }), 'Moved back, it needs your yes again.'),
   merge: (id) => write(() => ticket(id, { decision: 'merge', decidedAt: now() }), 'Merge approved.' + later, () => ACTS.undo(id)),
   undo: (id) => write(() => ticket(id, { decision: null, decidedAt: null }), 'Decision removed.'),
-  logApp(id) { logApp = id; logWho = ''; logs(true); },
   logWho: (id) => pickLog(id),
   look(id) { $('archive').close(); ACTS.project(id); },
   archive(id) { sureOf = id; $('sHead').textContent = `Archive ${name(id)}?`; $('sure').showModal(); },
@@ -649,6 +650,7 @@ $('rules').innerHTML = ['A fresh agent reviews every ticket', 'Done means merged
 $('tClose').addEventListener('click', () => $('ticket').close());
 $('ticket').addEventListener('close', () => { if (openId) drafts[openId] = $('cText').value; openId = null; });
 $('goLogs').addEventListener('click', openLogs);
+$('lApps').addEventListener('change', (e) => { logApp = e.target.value; logWho = ''; logs(true); });
 $('lClose').addEventListener('click', () => $('logs').close());
 $('sNo').addEventListener('click', () => $('sure').close());
 $('sYes').addEventListener('click', () => { $('sure').close(); ACTS.archiveNow(sureOf); });
