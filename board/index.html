@@ -40,7 +40,7 @@ header h1{font-size:23px;letter-spacing:-.01em}
 
 .rail{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0 18px}
 .rail button{width:54px;height:54px;padding:5px 0 4px;display:grid;place-items:center;gap:1px;font-size:12px;border:0;background:none;color:var(--soft)}
-.rail #goHelp{margin-top:auto}
+.rail #goArchive{margin-top:auto}
 .rail button:hover,.rail button[aria-pressed=true]{background:#2b2d2d;color:var(--ink)}
 
 main{background:var(--panel);border:1px solid #2a2c2c;border-radius:16px 0 0 0;border-width:1px 0 0 1px;overflow:hidden;position:relative}
@@ -132,6 +132,10 @@ dialog{border:1px solid var(--line);background:#1b1c1c;color:var(--ink);padding:
 dialog::backdrop{background:#000a}
 #idea{border-radius:14px;width:min(540px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:22px;overflow:auto}
 #idea h2{font-size:22px}
+#archive{border-radius:14px;width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:22px 26px 26px;overflow:auto}
+#archive h2{font-size:22px}#archive section h3{font-size:16px;margin:24px 0 8px}
+.kept{display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-top:8px}
+.kept>div{flex:1}.kept p,.kept small{color:var(--soft)}.kept>button{flex:none}
 #help{border-radius:14px;width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:22px 26px 26px;overflow:auto}
 #help h2{font-size:22px}#help h3{font-size:16px;margin:24px 0 6px}
 #help ol{margin:0;padding-left:22px}#help li{padding:5px 0 5px 4px}#help li::marker{color:var(--amber);font-weight:600}
@@ -180,6 +184,7 @@ figure{margin:0}figure img{display:block;width:100%;border:1px solid var(--line)
   <button id="goMap" title="Map" aria-label="Map"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="7" y="2" width="6" height="5" rx="1.3"/><rect x="1.5" y="13" width="6" height="5" rx="1.3"/><rect x="12.500" y="13" width="6" height="5" rx="1.3"/><path d="M10 7v3M4.500 13v-3h11v3"/></svg>Map</button>
   <button id="goBoard" title="Board" aria-label="Board"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.700"><rect x="2" y="3" width="4" height="14" rx="1.300"/><rect x="8" y="3" width="4" height="9" rx="1.300"/><rect x="14" y="3" width="4" height="12" rx="1.300"/></svg>Board</button>
   <button id="newIdea" title="Add idea" aria-label="Add idea"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round"><path d="M10 4v12M4 10h12"/></svg>Idea</button>
+  <button id="goArchive" title="Archived projects" aria-label="Archive: finished projects" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="16" height="4.500" rx="1.200"/><path d="M3.500 7.500V15.500a1.500 1.500 0 0 0 1.500 1.500h10a1.500 1.500 0 0 0 1.500-1.500V7.500M8 11h4"/></svg>Archive</button>
   <button id="goHelp" title="How to use" aria-label="Info: how to use" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 9.200v4.600M10 6.200v.01"/></svg>Info</button>
 </nav>
 <main>
@@ -217,6 +222,12 @@ figure{margin:0}figure img{display:block;width:100%;border:1px solid var(--line)
   </form>
 </dialog>
 
+<dialog id="archive" aria-labelledby="aHead">
+  <div class="bar"><h2 id="aHead" tabindex="-1">Archive</h2><button id="aClose" class="push">Close</button></div>
+  <p class="soft">Put finished projects away here. Their files and tickets are kept, and you can bring them back.</p>
+  <div id="aList"></div>
+</dialog>
+
 <dialog id="help" aria-labelledby="hHead">
   <div class="bar"><h2 id="hHead">How to use</h2><button id="hClose" class="push">Close</button></div>
   <p class="soft">You talk to Claude in Claude Code. This board shows the work and takes your approvals.</p>
@@ -246,6 +257,8 @@ figure{margin:0}figure img{display:block;width:100%;border:1px solid var(--line)
     <dt class="amber">Needs you</dt><dd>Waiting for your approval or an answer</dd>
     <dt>Merged</dt><dd>Tested and part of the app</dd>
   </dl>
+  <h3>Finished with an app?</h3>
+  <p class="soft">When every ticket is merged, press <b>Archive</b>. It leaves the map and frees its lead. Nothing is deleted, and you can bring it back.</p>
   <h3>Already have an app?</h3>
   <p class="soft">Tell Claude <code>Add my project at C:\path\to\app</code>, or give its GitHub link.</p>
 </dialog>
@@ -337,14 +350,18 @@ const doing = (id) => {
 };
 const sort = (a, b) => (a.priority || 2) - (b.priority || 2) || (a.order || 0) - (b.order || 0);
 const rank = (t) => ({ answer: 0, merge: 1, start: 2 })[t.needs] + (t.needs === 'start' && waitsFor(t).length ? 1 : 0);
-const asks = (id) => S.tickets.filter((t) => needs(t) && (!id || t.project === id)).sort((a, b) => rank(a) - rank(b) || sort(a, b));
+const asks = (id) => S.tickets.filter((t) => needs(t) && (id ? t.project === id : live().some((p) => p.id === t.project))).sort((a, b) => rank(a) - rank(b) || sort(a, b));
+const live = () => S.projects.filter((p) => !p.archivedAt);
+// Finished: every ticket is merged, and nothing new waits to be picked up.
+const finished = (p) => loaded.has('tickets') && !p.archivedAt && S.tickets.some((t) => t.project === p.id) && S.tickets.every((t) => t.project !== p.id || t.status === 'done')
+  && !S.ideas.some((i) => i.project === p.id && i.state === 'new') && !S.comments.some((c) => !c.handled && S.tickets.find((t) => t.id === c.ticket)?.project === p.id) && !S.agents.some((a) => a.project === p.id && a.state === 'working');
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 function map() {
   const done = S.tickets.filter((t) => t.status === 'done'), ask = asks(), open = S.tickets.length - done.length;
   const days = [6, 5, 4, 3, 2, 1, 0].map((n) => { const d = new Date(); d.setDate(d.getDate() - n); return { d: d.toLocaleDateString('en', { weekday: 'short' }), n: done.filter((t) => new Date(t.updatedAt).toDateString() === d.toDateString()).length }; });
   const max = Math.max(1, ...days.map((d) => d.n));
-  const ps = S.projects, staff = ps.flatMap(teamOf), busy = [...LEADS.map((l) => `lead-${l[0]}`), ...staff].filter((id) => doing(id).on);
+  const ps = live(), staff = ps.flatMap(teamOf), busy = [...LEADS.map((l) => `lead-${l[0]}`), ...staff].filter((id) => doing(id).on);
   const latest = S.logs.flatMap((l) => list(l.entries).map((e) => ({ ...e, t: l.id }))).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 3);
   const taken = LEADS.map(([id]) => ps.find((p) => p.lead === id));
   const extra = ps.filter((p) => !taken.includes(p));
@@ -382,7 +399,7 @@ function board() {
   const mine = S.tickets.filter(shown).sort(sort), ask = asks(filter), starts = ask.filter((t) => t.needs === 'start');
   const ws = crew.map(([id]) => id).filter((id) => doing(id).on);
   const from = $('bBar').querySelector('.tabs')?.scrollLeft || 0, bar = $('bBar')._h;
-  put($('bBar'), `<button data-act="project" data-id="">‹&nbsp; Map</button><div class="tabs" data-app="${esc(p.id)}">${S.projects.map((x) => { const k = asks(x.id).length, in_ = `${esc(x.title || x.id)}${k ? `<span class="amber">${k}</span>` : ''}`; return x.id === p.id ? `<h2 class="tab">${in_}</h2>` : `<button class="tab" data-act="project" data-id="${esc(x.id)}">${in_}</button>`; }).join('')}</div>${boss ? `<span class="push soft runs">${esc(label(boss))} runs it</span>` : '<span class="push"></span>'}<span class="pip ${ws.length ? 'green' : 'soft'}">${ws.length} working</span>${ask.length ? `<span class="pip amber">${ask.length} ${ask.length === 1 ? 'needs' : 'need'} you</span>` : ''}${repo(p) ? `<a class="btn" href="https://github.com/${repo(p)}" target="_blank" rel="noopener">Open on GitHub ↗</a>` : ''}<button data-act="idea">Add idea</button>${starts.length > 1 ? '<button class="go" data-act="all">Approve all to start</button>' : ''}`);
+  put($('bBar'), `<button data-act="project" data-id="">‹&nbsp; Map</button><div class="tabs" data-app="${esc(p.id)}">${S.projects.filter((x) => !x.archivedAt || x.id === p.id).map((x) => { const k = asks(x.id).length, in_ = `${esc(x.title || x.id)}${k ? `<span class="amber">${k}</span>` : ''}`; return x.id === p.id ? `<h2 class="tab">${in_}</h2>` : `<button class="tab" data-act="project" data-id="${esc(x.id)}">${in_}</button>`; }).join('')}</div>${p.archivedAt ? '<span class="push soft">Archived</span>' : boss ? `<span class="push soft runs">${esc(label(boss))} runs it</span>` : '<span class="push"></span>'}<span class="pip ${ws.length ? 'green' : 'soft'}">${ws.length} working</span>${ask.length ? `<span class="pip amber">${ask.length} ${ask.length === 1 ? 'needs' : 'need'} you</span>` : ''}${repo(p) ? `<a class="btn" href="https://github.com/${repo(p)}" target="_blank" rel="noopener">Open on GitHub ↗</a>` : ''}${p.archivedAt ? button('unarchive', p.id, 'Bring back', 1) : `${finished(p) ? button('archive', p.id, 'Archive') : ''}<button data-act="idea">Add idea</button>`}${starts.length > 1 ? '<button class="go" data-act="all">Approve all to start</button>' : ''}`);
   if (bar !== $('bBar')._h) {
     const el = $('bBar').querySelector('.tabs');
     el.scrollLeft = from;
@@ -443,9 +460,15 @@ function pc(id, p) {
   return `<div><div class="pc${a.on ? '' : ' sleep off'}"><div><div class="tb"><i></i><i></i><i></i><span>${a.on ? esc(title) : 'Nothing open'}</span></div>${a.on ? `${body}<div class="run"><i style="background:${look(id)[1]}"></i></div>` : `<div class="zz">${face(id)}<span>Asleep</span></div>`}</div></div><div class="under">${face(id)}<b>${esc(label(id))}</b><span class="soft">${a.on ? step : a.step ? esc(a.step) : 'Not started yet'}</span></div>${a.on ? `<small class="soft">Updated ${esc(ago(a.updatedAt))}</small>` : ''}</div>`;
 }
 
+function archive() {
+  const row = (p, acts) => `<div class="kept"><span class="tile">${icon}</span><div><b>${esc(p.title || p.id)}</b><p>${esc(p.description || '')}</p><small>${S.tickets.filter((t) => t.project === p.id && t.status === 'done').length} merged${p.archivedAt ? ` · Archived ${esc(ago(p.archivedAt))}` : ''}</small></div>${acts}</div>`;
+  const kept = S.projects.filter((p) => p.archivedAt).sort((a, b) => String(b.archivedAt).localeCompare(String(a.archivedAt))), ready = S.projects.filter(finished);
+  put($('aList'), `<section aria-label="Archived"><h3>Archived</h3>${kept.map((p) => row(p, button('look', p.id, 'Open') + button('unarchive', p.id, 'Bring back'))).join('') || '<p class="soft">Nothing is archived yet.</p>'}</section>${ready.length ? `<section aria-label="Finished"><h3>Finished, ready to archive</h3>${ready.map((p) => row(p, button('archive', p.id, 'Archive'))).join('')}</section>` : ''}`);
+}
+
 function render() {
   if (loaded.has('projects') && filter && !S.projects.some((p) => p.id === filter)) filter = '';
-  put($('iProj'), S.projects.map((p) => `<option value="${esc(p.id)}">${esc(p.title || p.id)}</option>`).join(''));
+  put($('iProj'), live().map((p) => `<option value="${esc(p.id)}">${esc(p.title || p.id)}</option>`).join(''));
   const hub = S.hub.find((h) => h.id === 'state');
   const queue = S.tickets.filter((t) => t.decision || (t.status === 'todo' && !waitsFor(t).length)).length + S.ideas.filter((i) => i.state === 'new').length + S.comments.filter((c) => !c.handled).length;
   const seen = hub ? `Last checked ${esc(ago(hub.lastCheck))}` : 'Has not checked in yet';
@@ -458,6 +481,7 @@ function render() {
   $('hits').hidden = !q;
   if (q) { const hit = S.tickets.filter((t) => `${t.id} ${t.title} ${t.goal}`.toLowerCase().includes(q)).slice(0, 7); put($('hits'), hit.map((t) => `<button data-act="open" data-id="${esc(t.id)}">${esc(t.title)}<br><small class="soft">${esc(name(t.project))} · ${esc(COLS.find((c) => c[0] === colOf(t))?.[1])}</small></button>`).join('') || '<p class="soft">No tickets match</p>'); }
   detail();
+  archive();
 }
 
 function detail() {
@@ -516,6 +540,22 @@ const ACTS = {
   hold: (id) => write(() => ticket(id, { status: 'backlog', needs: 'start', approvedAt: null }), 'Moved back, it needs your yes again.'),
   merge: (id) => write(() => ticket(id, { decision: 'merge', decidedAt: now() }), 'Merge approved.' + later, () => ACTS.undo(id)),
   undo: (id) => write(() => ticket(id, { decision: null, decidedAt: null }), 'Decision removed.'),
+  look(id) { $('archive').close(); ACTS.project(id); },
+  async archive(id) {
+    const p = S.projects.find((x) => x.id === id), inList = $('archive').open;
+    if (!p || !finished(p)) return toast('This project still has open work.');
+    if (!await write(() => db.doc(`projects/${id}`).update({ archivedAt: now() }), `${p.title || id} archived.`, inList ? null : () => ACTS.unarchive(id))) return;
+    if (last === id) last = '';
+    if (filter === id) ACTS.project('');
+    if (inList) $('aHead').focus();
+  },
+  // Its old lead may have a new project by now. Leads are never shared, so it then gets a free one.
+  async unarchive(id) {
+    const p = S.projects.find((x) => x.id === id);
+    if (!p) return;
+    const used = live().map((x) => x.lead), lead = p.lead && !used.includes(p.lead) ? p.lead : LEADS.find((l) => !used.includes(l[0]))?.[0] || null;
+    if (await write(() => db.doc(`projects/${id}`).update({ archivedAt: null, lead }), `${p.title || id} is back on the map.`) && $('archive').open) $('aHead').focus();
+  },
   dropIdea: (id) => write(() => db.doc(`ideas/${id}`).delete(), 'Idea removed.'),
 };
 const actAt = (el) => el?.closest?.('a') ? null : el?.closest?.('[data-act]');
@@ -542,15 +582,17 @@ $('bBar').addEventListener('wheel', (e) => { const el = e.target.closest('.tabs'
 $('bBar').addEventListener('scroll', edges, true);
 addEventListener('resize', edges);
 $('goMap').addEventListener('click', () => ACTS.project(''));
-$('goBoard').addEventListener('click', () => { const p = filter || S.projects.find((x) => x.id === last)?.id || asks()[0]?.project || S.projects[0]?.id; if (p) ACTS.project(p); else toast('Create a project first.'); });
+$('goBoard').addEventListener('click', () => { const p = filter || live().find((x) => x.id === last)?.id || asks()[0]?.project || live()[0]?.id; if (p) ACTS.project(p); else toast('There is no open project. Create one, or bring one back from Archive.'); });
 $('logo').innerHTML = face('lead-basil');
 $('rules').innerHTML = ['A fresh agent reviews every ticket', 'Done means merged, with proof', 'Payments and publishing wait for you'].map((r) => `<li><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.600"><path d="M2 6.500l2.700 2.700L10 3"/></svg>${r}</li>`).join('');
 $('tClose').addEventListener('click', () => $('ticket').close());
 $('ticket').addEventListener('close', () => { if (openId) drafts[openId] = $('cText').value; openId = null; });
+$('goArchive').addEventListener('click', () => { archive(); $('archive').showModal(); });
+$('aClose').addEventListener('click', () => $('archive').close());
 $('goHelp').addEventListener('click', () => $('help').showModal());
 $('hClose').addEventListener('click', () => $('help').close());
 // A click outside a window closes it. The idea window stays open while it holds text.
-for (const id of ['ticket', 'idea', 'help']) {
+for (const id of ['ticket', 'idea', 'help', 'archive']) {
   const box = $(id), outside = (e) => { const r = box.getBoundingClientRect(); return e.target === box && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
   let began = false;
   box.addEventListener('pointerdown', (e) => { began = outside(e); });
@@ -571,11 +613,11 @@ $('rework').addEventListener('click', async () => {
 });
 
 function openIdea(kind) {
-  if (kind === 'ticket' && !S.projects.length) return toast('Create a project first.');
+  if (kind === 'ticket' && !live().length) return toast('There is no open project. Create one, or bring one back from Archive.');
   ideaKind = kind;
   $('iHead').textContent = kind === 'project' ? 'New project' : 'Add idea';
   $('iProjWrap').hidden = kind === 'project';
-  if (filter) $('iProj').value = filter;
+  if (live().some((p) => p.id === filter)) $('iProj').value = filter;
   $('idea').showModal();
 }
 $('newIdea').addEventListener('click', () => openIdea('ticket'));

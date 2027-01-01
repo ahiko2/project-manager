@@ -8,7 +8,7 @@ Changing a document that exists needs `ifVersion` from your latest read. On a co
 | Document | Written by | Fields |
 |---|---|---|
 | `hub/state` | manager | `lastCheck`, `state`: `working` or `idle`, `note` |
-| `projects/<id>` | manager, its lead | `title`, `description`, `path`, `remote`, `createdAt`, `lead` (a name from `leads`), `team`: `{planner, builder, reviewer, cleaner}` with a number each, `teamWhy`: one plain sentence |
+| `projects/<id>` | manager, its lead, the board's Archive buttons | `title`, `description`, `path`, `remote`, `createdAt`, `lead` (a name from `leads`), `team`: `{planner, builder, reviewer, cleaner}` with a number each, `teamWhy`: one plain sentence, `archivedAt`: set when the user archives a finished project, `null` when it is back. Only the user archives |
 | `ideas/<auto>` | the board's buttons | `kind`: `ticket` or `project`, `project`, `title`, `details`, `state`: `new`, `at` |
 | `tickets/<project>-<n>` | manager, its lead, board buttons | see below |
 | `logs/<ticket>` | manager, its lead | `entries`: list of `{at, who, text}`, newest last, keep the last 60 |

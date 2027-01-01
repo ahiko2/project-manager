@@ -8,7 +8,7 @@ If the user typed a question after `/work`, answer it first, from what you read 
 
 Run `node scripts/project.mjs me` for the user's board and projects; with no board yet, follow `docs/first-run.md`. Read `hub.config.json`, `docs/board-data.md` and `lessons/README.md`. Then repeat this pass until nothing can move:
 
-1. **Check in.** Set `hub/state` to `working` with the current time. Read `projects`, `ideas`, `tickets`, `comments` and `agents`. An agent marked working that nobody started in this session is stale: inspect its worktree, then have its lead resume or restart the ticket.
+1. **Check in.** Set `hub/state` to `working` with the current time. Read `projects`, `ideas`, `tickets`, `comments` and `agents`. Skip archived projects (`archivedAt`). If one has no `lead`, give it a free one. An agent marked working that nobody started in this session is stale: inspect its worktree, then have its lead resume or restart the ticket.
 2. **Merge.** For tickets with `decision: "merge"`:
    `node scripts/ticket.mjs merge <project> <ticket> <reviewedSha>`
    - Success: run the app's tests in the main copy. If they pass, set `done` and run `node scripts/ticket.mjs clean <project> <ticket>`. If they fail, set `needs: "answer"`, explain, and start nothing else in that project.
