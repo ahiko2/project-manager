@@ -7,7 +7,7 @@ Each project has its own **lead**, who picks the team and runs the tickets. You 
 - `hub.config.json`: lead names, models, limits, approval rules.
 - `docs/board-data.md`: the board's data format. Read it before touching the board.
 - `docs/logs.md`: where each app's agent logs and app logs are, and how they are made.
-- `lessons/`: what went wrong before. Pass relevant lessons to every agent you start.
+- `lessons/`: what went wrong before. Pass relevant lessons to every agent you start, and update them at the end of `/work`.
 - `projects/<id>/`: app repos. `worktrees/<id>/<ticket>/`: builders' working copies. Both are ignored by this repo.
 
 ## What the user asks, what you do
