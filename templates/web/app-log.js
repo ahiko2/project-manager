@@ -24,8 +24,17 @@ function inPage(path) {
     console[name] = (...all) => { old.apply(console, all); log(level, all.map(show).join(' '), all.find((x) => x instanceof Error)?.stack); };
   }
   window.fetch = (...all) => {
-    const answer = send(...all), what = () => { const u = new URL(all[0]?.url || all[0], location.href); return `${(all[1]?.method || all[0]?.method || 'GET').toUpperCase()} ${u.origin}${u.pathname}`; };
-    answer.then((r) => { if (!r.ok) log('WARN', `${what()} answered ${r.status}`); }, (e) => log('WARN', `${what()} failed: ${show(e)}`));
+    const answer = send(...all), what = () => {
+      const method = (all[1]?.method || all[0]?.method || 'GET').toUpperCase();
+      try { const u = new URL(all[0]?.url || all[0], location.href); return `${method} ${u.origin}${u.pathname}`; } catch { return `${method} to an unreadable address`; }
+    };
+    answer.then((r) => { if (!r.ok) log('WARN', `${what()} answered ${r.status}`); }, (e) => {
+      // An app stops a request on purpose when it is no longer needed, or when it gives up waiting. Neither is an error by itself.
+      if (e?.name === 'TimeoutError') log('WARN', `${what()} took too long`);
+      else if ((all[1]?.signal || all[0]?.signal)?.aborted) log('INFO', `${what()} was stopped by the app`);
+      // The browser repeats an unreadable address in its message, and that can hold what the user typed.
+      else log('WARN', what().endsWith('unreadable address') ? what() : `${what()} failed: ${show(e)}`);
+    });
     return answer;
   };
 }
@@ -37,9 +46,11 @@ export default function appLog() {
   const write = (level, text, stack = '') => {
     try {
       const d = new Date(), at = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
-      // Web addresses lose the part after "?", which can hold what the user typed.
-      const clean = (s) => String(s).replace(/\x1b\[[0-9;]*m/g, '').replace(/(https?:\/\/[^\s?#"')]+)[?#][^\s"')]*/g, '$1').replace(/[\x00-\x09\x0b-\x1f]/g, ' ');
-      const rows = clean(stack).split('\n').map((r) => r.trim()).filter((r) => r.startsWith('at ') || /@https?:/.test(r)).slice(0, 8);
+      // Web addresses lose the part after "?", which can hold what the user typed. It may contain spaces, so a message from the page loses the rest of its line.
+      const plain = (s) => String(s).replace(/\x1b\[[0-9;]*m/g, '').replace(/[\x00-\x09\x0b-\x1f]/g, ' ');
+      const short = (s) => plain(s).replace(/(https?:\/\/[^\s?#"')]+)[?#][^\s"')]*/g, '$1');
+      const clean = (s) => text.startsWith('Server: ') ? short(s) : plain(s).replace(/(https?:\/\/[^\s?#"')]+)[?#].*/g, '$1 …');
+      const rows = short(stack).split('\n').map((r) => r.trim()).filter((r) => r.startsWith('at ') || /@https?:/.test(r)).slice(0, 8);
       if (existsSync(file) && statSync(file).size > 2e6) renameSync(file, file.replace(/\.log$/, '.old.log'));
       appendFileSync(file, `${at}  ${level.padEnd(5)}  ${clean(text).replace(/\n/g, ' ')}\n${rows.map((r) => `            | ${r}\n`).join('')}`);
     } catch { /* a full disk must not stop the app */ }

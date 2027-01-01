@@ -9,6 +9,9 @@ The manager updates it at the end of `/work`, from failed reviews, the user's co
 4. Remove the bad example from the code too, or the next agent will copy it. In an app, that is also a suggestion for the user.
 
 ## Apps
+- Prove that a "this never happens" test can fail: cause the problem once in a throwaway copy, such as private text in the log, and see the test catch it.
+- To test a failed request, use a closed port or Chromium's `--host-resolver-rules`. Vite answers made-up paths with the normal page, and Playwright's `setOffline` also cuts off the app log.
+- In Playwright, `{ name: 'Save' }` also matches longer names that contain it. Add `exact: true`.
 - Something that appears after a click must not land where the next click goes. An Undo bar slid under the delete buttons, so repeated taps brought notes back. Try 5 or more quick clicks on one spot, at phone and desktop size.
 - When a click swaps one button for another, the second click of a double-click hits the new one. Ignore it, and test with a real double-click. Holding Enter does the same with the keyboard.
 - Write helper scripts in Node. Python may not be installed.
