@@ -90,7 +90,7 @@ main{background:var(--panel);border:1px solid #2a2c2c;border-radius:16px 0 0 0;b
 
 #board{height:100%;display:grid;grid-template:58px minmax(0,1fr)/232px minmax(0,1fr)}
 #board>.bar{grid-column:1/-1;border-bottom:1px solid #2a2c2c;padding:0 16px;flex-wrap:nowrap}
-#board>.bar h2{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#board>.bar>*{flex-shrink:0}#board>.bar .tabs{flex:0 1 auto;min-width:90px;overflow-x:auto;scrollbar-width:none}
+#board>.bar h2{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#board>.bar>*{flex-shrink:0}#board>.bar .tabs{flex:1 1 0;min-width:110px;overflow-x:auto;scrollbar-width:none;scroll-padding:36px;--l:0px;--r:0px;mask-image:linear-gradient(90deg,#0000,#000 var(--l),#000 calc(100% - var(--r)),#0000)}.tabs.l{--l:36px}.tabs.r{--r:36px}@media(max-width:1300px){.runs{display:none}}
 .tabs{display:flex;gap:4px}#board .tab{display:flex;gap:7px;align-items:center;flex:none;height:40px;padding:0 14px;border:0;border-radius:9px;background:none;color:var(--soft);font-size:16px;font-weight:500;white-space:nowrap}#board button.tab:hover{background:#262828;color:var(--ink)}#board h2.tab{background:#343636;color:var(--ink);font-size:16px;font-weight:600}.tab span{font-size:14px}
 aside{border-right:1px solid #2a2c2c;padding:16px;overflow-y:auto}
 aside h3{font-size:14px;font-weight:400;color:var(--soft);margin:20px 0 6px}aside h3:first-child{margin-top:0}
@@ -322,12 +322,21 @@ function map() {
   ${latest.length ? `<div class="latest">${latest.map((e) => `<p><b>${esc(label(e.who))}</b> on ${esc(titleOf(e.t))}: ${esc(e.text)} · ${esc(ago(e.at))}</p>`).join('')}</div>` : ''}`);
 }
 
+let tabFor = '';
+const edges = () => { const el = $('bBar').querySelector('.tabs'); if (!el) return; el.classList.toggle('l', el.scrollLeft > 2); el.classList.toggle('r', el.scrollLeft + el.clientWidth < el.scrollWidth - 2); };
 function board() {
   const p = S.projects.find((x) => x.id === filter) || { id: filter };
   const boss = p.lead ? `lead-${p.lead}` : null, team = teamOf(p), crew = [...(boss ? [boss] : []), ...team].map((id) => [id, label(id)]);
   const mine = S.tickets.filter(shown).sort(sort), ask = asks(filter), starts = ask.filter((t) => t.needs === 'start');
   const ws = team.filter((id) => doing(id).on);
-  put($('bBar'), `<button data-act="project" data-id="">‹&nbsp; Map</button><div class="tabs">${S.projects.map((x) => { const k = asks(x.id).length, in_ = `${esc(x.title || x.id)}${k ? `<span class="amber">${k}</span>` : ''}`; return x.id === p.id ? `<h2 class="tab">${in_}</h2>` : `<button class="tab" data-act="project" data-id="${esc(x.id)}">${in_}</button>`; }).join('')}</div>${repo(p) ? `<a class="btn" href="https://github.com/${repo(p)}" target="_blank" rel="noopener">Open on GitHub ↗</a>` : ''}${boss ? `<span class="push soft">${esc(label(boss))} runs it</span>` : '<span class="push"></span>'}<span class="pip ${ws.length ? 'green' : 'soft'}">${ws.length} working</span>${ask.length ? `<span class="pip amber">${ask.length} ${ask.length === 1 ? 'needs' : 'need'} you</span>` : ''}<button data-act="idea">Add idea</button>${starts.length > 1 ? '<button class="go" data-act="all">Approve all to start</button>' : ''}`);
+  const from = $('bBar').querySelector('.tabs')?.scrollLeft || 0, bar = $('bBar')._h;
+  put($('bBar'), `<button data-act="project" data-id="">‹&nbsp; Map</button><div class="tabs" data-app="${esc(p.id)}">${S.projects.map((x) => { const k = asks(x.id).length, in_ = `${esc(x.title || x.id)}${k ? `<span class="amber">${k}</span>` : ''}`; return x.id === p.id ? `<h2 class="tab">${in_}</h2>` : `<button class="tab" data-act="project" data-id="${esc(x.id)}">${in_}</button>`; }).join('')}</div>${boss ? `<span class="push soft runs">${esc(label(boss))} runs it</span>` : '<span class="push"></span>'}<span class="pip ${ws.length ? 'green' : 'soft'}">${ws.length} working</span>${ask.length ? `<span class="pip amber">${ask.length} ${ask.length === 1 ? 'needs' : 'need'} you</span>` : ''}${repo(p) ? `<a class="btn" href="https://github.com/${repo(p)}" target="_blank" rel="noopener">Open on GitHub ↗</a>` : ''}<button data-act="idea">Add idea</button>${starts.length > 1 ? '<button class="go" data-act="all">Approve all to start</button>' : ''}`);
+  if (bar !== $('bBar')._h) {
+    const el = $('bBar').querySelector('.tabs');
+    el.scrollLeft = from;
+    if (el.dataset.app !== tabFor) { tabFor = el.dataset.app; el.querySelector('h2').scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+    edges();
+  }
   put($('bGoal'), `<h3>Goal</h3><p class="goal">${esc(p.description || 'No goal written yet')}</p>${p.teamWhy ? `<h3>Why this team</h3><p class="why">${esc(p.teamWhy)}</p>` : ''}`);
   put($('crew'), crew.map(([id, l]) => { const a = doing(id); return `<li class="${a.on ? '' : 'off'}"><span class="tile">${face(id)}</span><div><b>${esc(l)}</b><small>${a.on ? esc(a.step || 'Working') : id === boss ? 'Leads this project' : 'Idle'}</small></div></li>`; }).join(''));
   const ready = loaded.has('tickets');
@@ -423,7 +432,7 @@ const ticket = (id, data) => db.doc(`tickets/${id}`).update({ ...data, updatedAt
 const later = ' Claude acts on it at the next /work.';
 const ACTS = {
   open(id) { if (openId !== id) $('cText').value = ''; openId = id; detail(); if (!$('ticket').open) $('ticket').showModal(); $('tScroll').scrollTop = 0; },
-  project(id) { filter = id; if (id) last = id; try { localStorage.setItem('filter', filter); localStorage.setItem('last', last); } catch {} render(); },
+  project(id) { document.querySelectorAll('body > .card').forEach((g) => g.remove()); filter = id; if (id) last = id; try { localStorage.setItem('filter', filter); localStorage.setItem('last', last); } catch {} render(); },
   newProject() { openIdea('project'); },
   idea() { openIdea('ticket'); },
   all: () => { const ids = asks(filter).filter((t) => t.needs === 'start').map((t) => t.id); return write(() => Promise.all(ids.map((id) => ticket(id, { status: 'todo', needs: null, approvedAt: now() }))), `${ids.length} tickets approved.${later}`, () => write(() => Promise.all(ids.map((id) => ticket(id, { status: 'backlog', needs: 'start', approvedAt: null }))), 'Moved back.')); },
@@ -453,6 +462,9 @@ $('find').addEventListener('input', (e) => { query = e.target.value.trim(); rend
 $('find').addEventListener('keydown', (e) => { if (e.key === 'Escape') { query = e.target.value = ''; render(); } });
 document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('find').focus(); } });
 document.addEventListener('click', (e) => { if (query && !e.target.closest('.find input')) { query = $('find').value = ''; render(); } });
+$('bBar').addEventListener('wheel', (e) => { const el = e.target.closest('.tabs'); if (!el || el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); el.scrollLeft += e.deltaY; }, { passive: false });
+$('bBar').addEventListener('scroll', edges, true);
+addEventListener('resize', edges);
 $('goMap').addEventListener('click', () => ACTS.project(''));
 $('goBoard').addEventListener('click', () => { const p = filter || S.projects.find((x) => x.id === last)?.id || asks()[0]?.project || S.projects[0]?.id; if (p) ACTS.project(p); else toast('Create a project first.'); });
 $('logo').innerHTML = face('lead-basil');
