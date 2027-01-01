@@ -117,14 +117,6 @@ aside ul{list-style:none;margin:0;padding:0}
 @keyframes slide{from{translate:-20% 0}to{translate:170% 0}}
 .empty{color:var(--soft);font-size:13px;padding:2px 7px}
 .work>h3{font-size:15px;margin:14px 0 8px}.work>h3 span{color:var(--soft);font-weight:400;margin-left:6px}
-#desks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;flex:none}
-.desk{border-radius:12px;padding:9px;height:164px;background:linear-gradient(#3f74ba,#8fa3c4 55%,#e6ae86 80%,#3c4a66 81%,#26334a)}
-.desk>div{height:100%;background:#101314;border-radius:8px;padding:8px 11px;overflow:hidden;font-size:13px;display:flex;flex-direction:column}
-.desk .tb{display:flex;gap:5px;align-items:center;margin-bottom:8px;color:var(--soft);white-space:nowrap}.desk .tb i{flex:none;width:8px;height:8px;border-radius:50%;background:#ff6159}.desk .tb i+i{background:#ffbd2e}.desk .tb i+i+i{background:#28c93f;margin-right:6px}.desk .tb span{overflow:hidden;text-overflow:ellipsis}
-.desk p{line-height:1.45}.desk p+p{margin-top:4px}
-.desk .zz{margin:auto;display:flex;flex-direction:column;align-items:center;gap:6px;--f:44px;color:var(--soft)}
-.desk.sleep{background:linear-gradient(#1f2c4a,#3b4264 60%,#584b62 80%,#1b2233 81%,#131926)}
-.under{display:flex;gap:8px;align-items:center;margin-top:7px;font-size:14px}.under b{font-weight:600}.under .soft{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 dialog{border:1px solid var(--line);background:#1b1c1c;color:var(--ink);padding:0;color-scheme:dark}
 dialog::backdrop{background:#000a}
@@ -181,7 +173,7 @@ figure{margin:0}figure img{display:block;width:100%;border:1px solid var(--line)
     <aside><div id="bGoal"></div>
       <h3>House rules</h3><ul id="rules"></ul>
       <h3>Working here</h3><ul id="crew"></ul></aside>
-    <div class="work"><div id="cols"></div><h3>Desks<span>the last step each agent reported</span></h3><div id="desks"></div></div>
+    <div class="work"><div id="cols"></div></div>
   </div>
 </main>
 
@@ -362,10 +354,6 @@ function board() {
       g.animate([{ transform: `translate(${o.x - r.x}px,${o.y - r.y}px)` }, { transform: `translate(${(o.x - r.x) / 2}px,${(o.y - r.y) / 2 - 12}px) rotate(3deg)` }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.3,0,.1,1)' }).onfinish = () => { g.remove(); c.style.opacity = ''; };
     }
   }
-  put($('desks'), [...team.filter((id) => doing(id).on), ...team.filter((id) => !doing(id).on)].slice(0, 5).map((id) => {
-    const a = doing(id), lines = a.on ? list(S.logs.find((l) => l.id === a.ticket)?.entries).slice(-2) : [];
-    return `<div><div class="desk${a.on ? '' : ' sleep off'}"><div><div class="tb"><i></i><i></i><i></i><span>${a.on ? esc(a.ticket ? titleOf(a.ticket) : a.project) : 'Nothing open'}</span></div>${a.on ? `${lines.map((e) => `<p class="soft">${esc(e.text)}</p>`).join('')}<p>${esc(a.step || 'Working')}</p><div class="run" style="margin-top:auto;flex:none"><i style="background:${look(id)[1]}"></i></div>` : `<div class="zz">${face(id)}<span>Asleep</span></div>`}</div></div><div class="under">${face(id)}<b>${esc(label(id))}</b><span class="soft">${a.on ? esc(ago(a.updatedAt)) : 'Idle'}</span></div></div>`;
-  }).join('') || '<p class="empty">The lead has not picked a team yet</p>');
 }
 
 function render() {

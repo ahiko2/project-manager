@@ -48,4 +48,4 @@ The page shows five columns, whose names differ from the stored `status`. Use th
 | Needs you | any ticket with `needs` set and no `decision` yet, and approved merges until they are merged |
 | Merged | `done` |
 
-The map and the "Desks" row show `agents/<name>.step`, so agents must keep it short, plain and current.
+The map and the "Working here" list show `agents/<name>.step`, so agents must keep it short, plain and current.
