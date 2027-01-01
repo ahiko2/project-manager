@@ -12,7 +12,7 @@ Do this once, when `node scripts/project.mjs me` shows `"board": null`.
 **They have no board**
 2. Tell the user you are making their own private board.
 3. Create the artifact with `publish_files`, without a slug: `board/index.html` as `index.html`, title `Project board`, icon `Tasks`.
-4. Give it its data store with `declare_capabilities`: `{"assets": {}, "db": {"rules": [{"path": "", "read": "view", "write": "owner"}]}}`.
+4. Give it its data store with `declare_capabilities`: `{"assets": {}, "comments": {}, "db": {"rules": [{"path": "", "read": "view", "write": "owner"}]}}`.
 5. Save its address as above, and write `hub/state` with `state: "idle"` and `lastCheck`.
 6. Give the user the link, and ask what they want to build first.
 

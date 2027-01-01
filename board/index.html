@@ -90,6 +90,7 @@ main{background:var(--panel);border:1px solid #2a2c2c;border-radius:16px 0 0 0;b
 .next{list-style:none;margin:0;padding:0;font-size:14px;color:var(--soft)}.next li{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 0}.next .amber::marker{content:none}
 .flow{display:flex;gap:6px;font-size:13px;color:var(--soft);margin-top:auto}
 .flow span{flex:1}.flow b{display:block;font-size:20px;font-weight:600;color:var(--ink);line-height:1.2}.flow .amber b{color:var(--amber)}
+.proj>.go{position:relative;z-index:1;width:100%}
 .proj>p{border-top:1px solid #3d3f3f;padding-top:9px;font-size:14px}
 .new{position:relative;border:1px dashed #565958;background:none;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;white-space:normal;height:100%}
 .new:hover{background:#ffffff08}
@@ -258,11 +259,11 @@ figure{margin:0}figure img{display:block;width:100%;border:1px solid var(--line)
     <li>Open your <b>project-manager</b> folder in Claude Code.</li>
     <li>Say what you want, such as <code>Create an app that tracks my spending</code> or <code>Add search to Notes</code>. You can also open an app here and press <b>Add idea</b>.</li>
     <li>Claude splits it into tickets. Open your app here and press <b>Approve</b> on the ones you want. Nothing is built before that.</li>
-    <li>Type <code>/work</code> in Claude Code. The app’s lead starts its team.</li>
+    <li>Claude hears your yes in the chat, and the app’s lead starts its team.</li>
     <li>When a ticket is tested, look at its proof and press <b>Approve merge</b>, or write a comment and send it back.</li>
-    <li>Type <code>/work</code> again. Approved work is merged and the next tickets start.</li>
+    <li>Claude merges it, and the next approved tickets can start.</li>
   </ol>
-  <p class="ask">Clicks here are saved, but they don’t start Claude. It acts on them the next time you type <code>/work</code>.</p>
+  <p class="ask">New projects, ideas and approvals go straight to your Claude chat while it is open. If it was closed, type <code>/work</code> there. Comments wait for the next <code>/work</code>.</p>
   <h3>What you can type in Claude Code</h3>
   <dl>
     <dt><code>/work</code></dt><dd>Carry on: build, review and merge what you approved</dd>
@@ -362,7 +363,7 @@ function card(t) {
     : needs(t) === 'merge' ? 'Tested, ready to merge'
     : t.status === 'done' ? '✓ Merged'
     : deps.length ? `After “${esc(deps.map(titleOf).join('”, “'))}”`
-    : needs(t) === 'start' ? 'Ready to start' : t.status === 'todo' ? 'Next up, starts at /work'
+    : needs(t) === 'start' ? 'Ready to start' : t.status === 'todo' ? 'Approved, next up'
     : t.status === 'review' ? `With ${esc(label(`lead-${S.projects.find((x) => x.id === t.project)?.lead || ''}`) || 'its lead')} for the next step`
     : S.agents.some((x) => x.ticket === t.id && roleOf(x.id)?.[1] === 'builder') ? 'Built, waiting for a reviewer' : 'Waiting for a builder';
   const p = PRIO[t.priority] || 'Normal';
@@ -376,6 +377,11 @@ const doing = (id) => {
 const sort = (a, b) => (a.priority || 2) - (b.priority || 2) || (a.order || 0) - (b.order || 0);
 const rank = (t) => ({ answer: 0, merge: 1, start: 2 })[t.needs] + (t.needs === 'start' && waitsFor(t).length ? 1 : 0);
 const asks = (id) => S.tickets.filter((t) => needs(t) && (id ? t.project === id : live().some((p) => p.id === t.project))).sort((a, b) => rank(a) - rank(b) || sort(a, b));
+// One button that says yes to everything in a project that a yes can settle. Questions still need an answer.
+const yesAll = (id) => {
+  const k = asks(id).filter((t) => needs(t) !== 'answer'), m = k.filter((t) => needs(t) === 'merge').length, s = k.length - m;
+  return k.length ? button('all', id, k.length === 1 ? (m ? 'Approve merge' : 'Approve to start') : `Approve ${[s && `${s} to start`, m && `${m} to merge`].filter(Boolean).join(', ')}`, 1) : '';
+};
 const live = () => S.projects.filter((p) => !p.archivedAt);
 // Finished: every ticket is merged, and nothing new waits to be picked up.
 const finished = (p) => loaded.has('tickets') && !p.archivedAt && S.tickets.some((t) => t.project === p.id) && S.tickets.every((t) => t.project !== p.id || t.status === 'done')
@@ -399,7 +405,7 @@ function map() {
   };
   const proj = (p, i) => {
     const team = teamOf(p), on = [...team, ...(p.lead ? [`lead-${p.lead}`] : [])].filter((x) => doing(x).on), k = asks(p.id).length, a = doing(on[0]);
-    return `<div class="box proj opens${i < 0 ? '' : ' stem'}" data-act="project" data-id="${esc(p.id)}"${where(i)}><div class="top"><span class="tile">${icon}</span><div><h3><button data-act="project" data-id="${esc(p.id)}">${esc(p.title || p.id)}</button></h3><small class="soft">${plural(S.tickets.filter((t) => t.project === p.id && t.status !== 'done').length, 'open ticket')}</small></div></div><div class="crowd">${team.map((x) => `<span class="tile${doing(x).on ? '' : ' off'}" title="${esc(label(x))}">${face(x)}</span>`).join('') || '<small class="soft">Its lead will pick the team</small>'}</div><div class="counts"><span class="pip ${on.length ? 'green' : 'soft'}">${on.length} working</span>${k ? `<span class="pip amber">${k} ${k === 1 ? 'needs' : 'need'} a yes</span>` : ''}</div><div class="foot">${on.length ? `<p class="live">${face(on[0])}<span>${esc(a.step || 'Working')}</span></p>` : '<p class="soft">Nobody is working now</p>'}<p><b>${merged(p)}</b> merged</p></div></div>`;
+    return `<div class="box proj opens${i < 0 ? '' : ' stem'}" data-act="project" data-id="${esc(p.id)}"${where(i)}><div class="top"><span class="tile">${icon}</span><div><h3><button data-act="project" data-id="${esc(p.id)}">${esc(p.title || p.id)}</button></h3><small class="soft">${plural(S.tickets.filter((t) => t.project === p.id && t.status !== 'done').length, 'open ticket')}</small></div></div><div class="crowd">${team.map((x) => `<span class="tile${doing(x).on ? '' : ' off'}" title="${esc(label(x))}">${face(x)}</span>`).join('') || '<small class="soft">Its lead will pick the team</small>'}</div><div class="counts"><span class="pip ${on.length ? 'green' : 'soft'}">${on.length} working</span>${k ? `<span class="pip amber">${k} ${k === 1 ? 'needs' : 'need'} a yes</span>` : ''}</div>${yesAll(p.id)}<div class="foot">${on.length ? `<p class="live">${face(on[0])}<span>${esc(a.step || 'Working')}</span></p>` : '<p class="soft">Nobody is working now</p>'}<p><b>${merged(p)}</b> merged</p></div></div>`;
   };
   const code = (p, i) => `<div class="box code opens${i < 0 ? '' : ' stem'}" data-act="project" data-id="${esc(p.id)}"${where(i)}><div class="top"><span class="tile">${disk}</span><div><h3>${esc(p.path || p.id)}</h3><small>${repo(p) ? gitLink(p, 'On GitHub') : p.remote ? 'Online copy' : 'Only on this PC'}</small></div></div><p>${esc(p.description || '')}</p></div>`;
   const fresh = (i, n) => `<button class="new${i < 0 ? '' : ' stem'}" data-act="newProject"${where(i, n)}><span>+</span><b>New project</b><small class="soft">${i < 0 ? 'What should it do?' : `${LEADS[i][1]} will lead it. What should it do?`}</small></button>`;
@@ -422,7 +428,7 @@ function board() {
   const mine = S.tickets.filter(shown).sort(sort), ask = asks(filter), starts = ask.filter((t) => t.needs === 'start');
   const ws = crew.map(([id]) => id).filter((id) => doing(id).on);
   const from = $('bBar').querySelector('.tabs')?.scrollLeft || 0, bar = $('bBar')._h;
-  put($('bBar'), `<button data-act="project" data-id="">‹&nbsp; Map</button><div class="tabs" data-app="${esc(p.id)}">${S.projects.filter((x) => !x.archivedAt || x.id === p.id).map((x) => { const k = asks(x.id).length, in_ = `${esc(x.title || x.id)}${k ? `<span class="amber">${k}</span>` : ''}`; return x.id === p.id ? `<h2 class="tab">${in_}</h2>` : `<button class="tab" data-act="project" data-id="${esc(x.id)}">${in_}</button>`; }).join('')}</div>${p.archivedAt ? '<span class="push soft">Archived</span>' : boss ? `<span class="push soft runs">${esc(label(boss))} runs it</span>` : '<span class="push"></span>'}<span class="pip ${ws.length ? 'green' : 'soft'}">${ws.length} working</span>${ask.length ? `<span class="pip amber">${ask.length} ${ask.length === 1 ? 'needs' : 'need'} you</span>` : ''}${repo(p) ? `<a class="btn" href="https://github.com/${repo(p)}" target="_blank" rel="noopener">Open on GitHub ↗</a>` : ''}${p.archivedAt ? button('unarchive', p.id, 'Bring back', 1) : `${finished(p) ? button('archive', p.id, 'Archive') : ''}<button data-act="idea">Add idea</button>`}${starts.length > 1 ? '<button class="go" data-act="all">Approve all to start</button>' : ''}`);
+  put($('bBar'), `<button data-act="project" data-id="">‹&nbsp; Map</button><div class="tabs" data-app="${esc(p.id)}">${S.projects.filter((x) => !x.archivedAt || x.id === p.id).map((x) => { const k = asks(x.id).length, in_ = `${esc(x.title || x.id)}${k ? `<span class="amber">${k}</span>` : ''}`; return x.id === p.id ? `<h2 class="tab">${in_}</h2>` : `<button class="tab" data-act="project" data-id="${esc(x.id)}">${in_}</button>`; }).join('')}</div>${p.archivedAt ? '<span class="push soft">Archived</span>' : boss ? `<span class="push soft runs">${esc(label(boss))} runs it</span>` : '<span class="push"></span>'}<span class="pip ${ws.length ? 'green' : 'soft'}">${ws.length} working</span>${ask.length ? `<span class="pip amber">${ask.length} ${ask.length === 1 ? 'needs' : 'need'} you</span>` : ''}${repo(p) ? `<a class="btn" href="https://github.com/${repo(p)}" target="_blank" rel="noopener">Open on GitHub ↗</a>` : ''}${p.archivedAt ? button('unarchive', p.id, 'Bring back', 1) : `${finished(p) ? button('archive', p.id, 'Archive') : ''}<button data-act="idea">Add idea</button>`}${yesAll(p.id)}`);
   if (bar !== $('bBar')._h) {
     const el = $('bBar').querySelector('.tabs');
     el.scrollLeft = from;
@@ -532,7 +538,7 @@ function render() {
   const hub = S.hub.find((h) => h.id === 'state');
   const queue = S.tickets.filter((t) => t.decision || (t.status === 'todo' && !waitsFor(t).length)).length + S.ideas.filter((i) => i.state === 'new').length + S.comments.filter((c) => !c.handled).length;
   const seen = hub ? `Last checked ${esc(ago(hub.lastCheck))}` : 'Has not checked in yet';
-  put($('sync'), note ? esc(note) : `<span class="pip ${hub?.state === 'working' ? 'green' : queue ? 'amber' : 'soft'}"></span><div>${hub?.state === 'working' ? 'Claude is working' : queue ? `${queue} ready, type /work in Claude` : 'Claude is idle'}<small>${seen}</small></div>`);
+  put($('sync'), note ? esc(note) : `<span class="pip ${hub?.state === 'working' ? 'green' : queue ? 'amber' : 'soft'}"></span><div>${hub?.state === 'working' ? 'Claude is working' : queue ? `${queue} ready for Claude` : 'Claude is idle'}<small>${seen}</small></div>`);
   const waiting = !loaded.has('projects');
   $('wait').hidden = !waiting; $('map').hidden = waiting || !!filter; $('board').hidden = waiting || !filter;
   $('goMap').setAttribute('aria-pressed', !filter); $('goBoard').setAttribute('aria-pressed', !!filter);
@@ -590,17 +596,24 @@ async function write(fn, ok, undo) {
 const now = () => new Date().toISOString();
 const ticket = (id, data) => db.doc(`tickets/${id}`).update({ ...data, updatedAt: now() });
 const later = ' Claude acts on it at the next /work.';
+// True once Claude acted on a yes: the build has started, or the merge is done.
+const begun = (id) => { const t = S.tickets.find((x) => x.id === id); return !t || (t.status === 'review' ? !t.decision : t.status !== 'todo'); };
 const ACTS = {
   open(id) { if (openId !== id) $('cText').value = drafts[id] || ''; openId = id; detail(); if (!$('ticket').open) $('ticket').showModal(); $('tScroll').scrollTop = 0; },
   project(id) { document.querySelectorAll('body > .card').forEach((g) => g.remove()); filter = id; if (id) last = id; try { localStorage.setItem('filter', filter); localStorage.setItem('last', last); } catch {} render(); },
   setUp() { setUp = true; try { localStorage.setItem('setUp', '1'); } catch {} render(); },
   newProject() { openIdea('project'); },
   idea() { openIdea('ticket'); },
-  all: () => { const ids = asks(filter).filter((t) => t.needs === 'start').map((t) => t.id); return write(() => Promise.all(ids.map((id) => ticket(id, { status: 'todo', needs: null, approvedAt: now() }))), `${ids.length} tickets approved.${later}`, () => write(() => Promise.all(ids.map((id) => ticket(id, { status: 'backlog', needs: 'start', approvedAt: null }))), 'Moved back.')); },
-  start: (id) => write(() => ticket(id, { status: 'todo', needs: null, approvedAt: now() }), 'Approved.' + later, () => ACTS.hold(id)),
-  hold: (id) => write(() => ticket(id, { status: 'backlog', needs: 'start', approvedAt: null }), 'Moved back, it needs your yes again.'),
-  merge: (id) => write(() => ticket(id, { decision: 'merge', decidedAt: now() }), 'Merge approved.' + later, () => ACTS.undo(id)),
-  undo: (id) => write(() => ticket(id, { decision: null, decidedAt: null }), 'Decision removed.'),
+  async all(id) {
+    const ts = asks(id || filter).filter((t) => needs(t) !== 'answer').map((t) => ({ id: t.id, merge: needs(t) === 'merge' }));
+    if (!ts.length) return;
+    const undo = () => write(() => Promise.all(ts.filter((t) => !begun(t.id)).map((t) => ticket(t.id, t.merge ? { decision: null, decidedAt: null } : { status: 'backlog', needs: 'start', approvedAt: null }))), 'Moved back. Anything Claude already started carries on.');
+    if (await write(() => Promise.all(ts.map((t) => ticket(t.id, t.merge ? { decision: 'merge', decidedAt: now() } : { status: 'todo', needs: null, approvedAt: now() }))))) tell(`/work ${ts.map((t) => t.id).join(' ')}`, `${plural(ts.length, 'ticket')} approved.`, undo);
+  },
+  async start(id) { if (await write(() => ticket(id, { status: 'todo', needs: null, approvedAt: now() }))) tell(`/work ${id}`, 'Approved.', () => ACTS.hold(id)); },
+  hold: (id) => begun(id) ? toast('Too late to undo, Claude already started it.') : write(() => ticket(id, { status: 'backlog', needs: 'start', approvedAt: null }), 'Moved back, it needs your yes again.'),
+  async merge(id) { if (await write(() => ticket(id, { decision: 'merge', decidedAt: now() }))) tell(`/work ${id}`, 'Merge approved.', () => ACTS.undo(id)); },
+  undo: (id) => begun(id) ? toast('Too late to undo, it is already merged.') : write(() => ticket(id, { decision: null, decidedAt: null }), 'Decision removed.'),
   logWho: (id) => pickLog(id),
   look(id) { $('archive').close(); ACTS.project(id); },
   archive(id) { sureOf = id; $('sHead').textContent = `Archive ${name(id)}?`; $('sure').showModal(); },
@@ -676,12 +689,28 @@ $('cForm').addEventListener('submit', async (e) => {
 $('rework').addEventListener('click', async () => {
   const id = openId, text = $('cText').value.trim();
   if (!id || !text) return toast('Say what should change first.');
-  if (await write(async () => { await comment(id, text); await ticket(id, { decision: 'rework', decidedAt: now() }); }, 'Sent back.' + later)) $('cText').value = '';
+  if (await write(async () => { await comment(id, text); await ticket(id, { decision: 'rework', decidedAt: now() }); })) { $('cText').value = ''; tell(`/work ${id}`, 'Sent back.'); }
 });
 
+// Ideas and approvals go to the Claude chat that runs this board, as a comment sent to Claude. It works while that chat is open.
+// The message only says what to look at. Claude reads the approval itself from the ticket.
+const talk = window.claude?.use('comments').catch(() => null);
+const canTell = async () => { try { const c = await talk; return await c?.canSendToClaude() === 'available' ? c : null; } catch { return null; } };
+async function tell(text, ok, undo) {
+  const c = await canTell();
+  if (!c) return toast(`${ok} Claude is not listening right now, so type /work in the chat.`, undo);
+  try {
+    await c.sendToClaude({ anchor: await c.anchorFor(document.querySelector('header')), text });
+    toast(`${ok} Claude is on it.`, undo);
+  } catch (e) {
+    toast(`${ok} ${e?.code === 'consent_required' ? 'It was not sent, because this page may not comment for you.' : 'It could not be sent to Claude.'} Type /work in the chat.`, undo);
+  }
+}
 const ideaText = () => {
   $('iHead').textContent = ideaKind === 'project' ? 'New project' : `Add idea to ${name(ideaFor)}`;
-  $('iNote').textContent = `At the next /work, a planner turns it into tickets. You approve them before anything is built.`;
+  const say = (when) => { $('iNote').textContent = `${when}, a planner turns it into tickets. You approve them before anything is built.`; };
+  say('When you save');
+  canTell().then((c) => { if (!c) say('At the next /work'); });
 };
 function openIdea(kind) {
   if (kind === 'ticket' && !filter) return;
@@ -696,7 +725,9 @@ $('iForm').addEventListener('submit', async (e) => {
   const title = $('iTitle').value.trim();
   if (!title) return toast('Give it a title.');
   const row = { kind: ideaKind, project: ideaKind === 'project' ? null : ideaFor, title, details: $('iDetails').value.trim(), state: 'new', at: now() };
-  if (await write(() => db.collection('ideas').add(row), 'Saved.' + later)) { $('iForm').reset(); $('idea').close(); }
+  if (!await write(() => db.collection('ideas').add(row))) return;
+  $('iForm').reset(); $('idea').close();
+  tell(row.kind === 'project' ? `/work-project ${title}` : `/work-idea ${row.project}: ${title}`, 'Saved.');
 });
 
 // Keep unsent text when a new version of this page loads.

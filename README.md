@@ -13,7 +13,7 @@ Open this folder in the Claude app (Code tab) and say what you want:
 - `/push` to put finished work on GitHub
 - "What's the status?"
 
-Your board is private to your Claude account. Buttons on the board are saved right away, and Claude acts on them the next time you run `/work`.
+Your board is private to your Claude account. New projects, ideas and approvals go straight to your Claude chat while it is open. If it was closed, run `/work` there. Comments wait for the next `/work`.
 
 ## Start on a new PC
 1. Install the Claude app and [Git](https://git-scm.com/downloads), and sign in to both Claude and GitHub.
