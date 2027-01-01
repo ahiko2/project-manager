@@ -1,6 +1,7 @@
 # Each app is its own git repo
 projects/
 worktrees/
+local.json
 node_modules/
 .tmp/
 .claude/settings.local.json

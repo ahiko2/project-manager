@@ -7,7 +7,7 @@ Changing a document that exists needs `ifVersion` from your latest read. On a co
 
 | Document | Written by | Fields |
 |---|---|---|
-| `hub/state` | manager | `user` (the username), `lastCheck`, `state`: `working` or `idle`, `note` |
+| `hub/state` | manager | `lastCheck`, `state`: `working` or `idle`, `note` |
 | `projects/<id>` | manager, its lead | `title`, `description`, `path`, `remote`, `createdAt`, `lead` (a name from `leads`), `team`: `{planner, builder, reviewer, cleaner}` with a number each, `teamWhy`: one plain sentence |
 | `ideas/<auto>` | the board's buttons | `kind`: `ticket` or `project`, `project`, `title`, `details`, `state`: `new`, `at` |
 | `tickets/<project>-<n>` | manager, its lead, board buttons | see below |

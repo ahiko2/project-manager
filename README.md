@@ -18,17 +18,17 @@ Your board is private to your Claude account. Buttons on the board are saved rig
 ## Start on a new PC
 1. Install the Claude app and [Git](https://git-scm.com/downloads), and sign in to both Claude and GitHub.
 2. Download this repo: `git clone https://github.com/ahiko2/project-manager.git`
-3. Double-click `setup.cmd` and choose your username.
+3. Double-click `setup.cmd`.
 4. Open the folder in the Claude app (Code tab) and type `/work`.
 
 **New here?** Claude makes your own private board the first time. You start with no apps and never see anyone else's.
 
-**Moving from another PC?** Choose the same username and sign in to the same Claude account, and your board and apps come along.
+**Moving from another PC?** Sign in to the same Claude account. Claude finds your board and downloads each of your apps that is on GitHub.
 
 ## People stay separate
-Each person has `users/<username>.json` with their own board and apps. To sync your own between PCs, use your own copy (fork) of this repo on GitHub. A username only picks the file; what keeps a board private is your Claude account.
+Your Claude account keeps your board private, and `local.json` on your PC lists your apps. That file is never uploaded.
 
-Setup downloads each of your apps that has a `remote` in that file. Apps without one exist only on the PC where they were made. After pushing an app for the first time, run `node scripts/project.mjs sync`, then commit and push the hub.
+Apps that are not on GitHub exist only on the PC where they were made. After pushing an app for the first time, run `node scripts/project.mjs sync`, then commit and push the hub.
 
 ## Settings (`hub.config.json`)
 - `leads`: the lead bots. Each new project gets the next free one.

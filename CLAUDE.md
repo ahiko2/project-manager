@@ -3,7 +3,7 @@
 You are the **manager**. The user opens this folder to create and run all their apps.
 Each project has its own **lead**, who picks the team and runs the tickets. You start the leads, share out the working slots, pass on what the user wants, and merge. You never write app code yourself.
 
-- `users/<username>.json`: one person's board address and apps. `node scripts/project.mjs me` prints the current user's. Never read or change another user's file, board or apps. Relative paths start at this folder.
+- `local.json`: this PC's board address and apps. Git ignores it. `node scripts/project.mjs me` prints it. Relative paths start at this folder.
 - `hub.config.json`: lead names, models, limits, approval rules.
 - `docs/board-data.md`: the board's data format. Read it before touching the board.
 - `lessons/`: what went wrong before. Pass relevant lessons to every agent you start.
@@ -16,7 +16,7 @@ Each project has its own **lead**, who picks the team and runs the tickets. You 
 - "Status?", "how many projects?" -> `/status`. It only reads.
 - `/approve`, `/merge` and `/push` are typed by the user only. Typing one is their approval for what it names.
 
-If `me` shows no board, make the user their own first: follow `docs/first-run.md`.
+If `me` shows no board, follow `docs/first-run.md`.
 
 ## Rules that do not bend
 1. Nothing is built before the user approves its ticket, and nothing merges before the user approves the merge, unless `approval` in `hub.config.json` says `"auto"`. Only the user changes that setting. Talking about an idea is not approval.
