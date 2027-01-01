@@ -63,6 +63,7 @@ main{background:var(--panel);border:1px solid #2a2c2c;border-radius:16px 0 0 0;b
 .leads .box{min-height:150px}.sum{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px}.faces{display:flex;gap:3px;--f:20px}.five.row{margin-top:30px}.stem::before{content:"";position:absolute;bottom:100%;left:50%;height:30px;border-left:1px solid #4a4d4c}.crowd{display:flex;flex-wrap:wrap;gap:6px}.crowd .tile{width:30px;height:30px;border-radius:8px;--f:20px}.counts{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:14px;margin-top:auto}.foot{border-top:1px solid #3d3f3f;padding-top:9px;font-size:14px;display:grid;gap:4px}.live{display:flex;gap:8px;--f:19px}.code{background:#1e1b15;border-color:#40372a}.code .tile{background:#493a2b}.code h3{font-size:15px}.code small{color:#d0a67c}.code p{border-top:1px solid #40372a;margin-top:11px;padding-top:9px;font-size:14px}.code .top{display:flex;gap:12px;align-items:center}.why{font-size:14px}
 .git{color:inherit;text-underline-offset:3px;display:inline-block;padding:3px 0}.git:hover{color:var(--ink)}.btn{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:9px;color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;white-space:nowrap}.btn:hover{background:#343636}
 .who{font-size:15px;padding-top:4px}.need-repo{margin-left:auto;font-size:14px}.need-repo .git{color:var(--ink)}.need-repo+.push{margin-left:0}
+#wait{padding:80px 24px;text-align:center;font-size:16px}
 .bus::before{content:"";position:absolute;top:0;height:17px;left:50%;border-left:1px solid #4a4d4c}
 .bus::after{content:"";position:absolute;top:17px;left:var(--e,calc(10% - 7px));right:var(--e,calc(10% - 7px));border-top:1px solid #4a4d4c}
 .bus i{position:absolute;z-index:1;top:13.5px;left:calc(10% - 7px);width:8px;height:8px;border-radius:50%;animation:run 5s ease-in-out infinite alternate}
@@ -169,6 +170,7 @@ figure{margin:0}figure img{display:block;width:100%;border:1px solid var(--line)
   <button id="newIdea" title="Add idea" aria-label="Add idea"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round"><path d="M10 4v12M4 10h12"/></svg>Idea</button>
 </nav>
 <main>
+  <p id="wait" class="soft">Loading your projects…</p>
   <div id="map"></div>
   <div id="board" hidden>
     <div class="bar" id="bBar"></div>
@@ -334,7 +336,7 @@ function board() {
   if (bar !== $('bBar')._h) {
     const el = $('bBar').querySelector('.tabs');
     el.scrollLeft = from;
-    if (el.dataset.app !== tabFor) { tabFor = el.dataset.app; el.querySelector('h2').scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+    if (el.dataset.app !== tabFor) { tabFor = el.dataset.app; el.querySelector('h2')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
     edges();
   }
   put($('bGoal'), `<h3>Goal</h3><p class="goal">${esc(p.description || 'No goal written yet')}</p>${p.teamWhy ? `<h3>Why this team</h3><p class="why">${esc(p.teamWhy)}</p>` : ''}`);
@@ -376,9 +378,10 @@ function render() {
   const seen = hub ? `Last checked ${esc(ago(hub.lastCheck))}` : 'Has not checked in yet';
   put($('who'), hub?.user ? esc(hub.user) : '');
   put($('sync'), note ? esc(note) : `<span class="pip ${hub?.state === 'working' ? 'green' : queue ? 'amber' : 'soft'}"></span><div>${hub?.state === 'working' ? 'Claude is working' : queue ? `${queue} ready, type /work in Claude` : 'Claude is idle'}<small>${seen}</small></div>`);
-  $('map').hidden = !!filter; $('board').hidden = !filter;
+  const waiting = !loaded.has('projects');
+  $('wait').hidden = !waiting; $('map').hidden = waiting || !!filter; $('board').hidden = waiting || !filter;
   $('goMap').setAttribute('aria-pressed', !filter); $('goBoard').setAttribute('aria-pressed', !!filter);
-  if (filter) board(); else map();
+  if (waiting) $('wait').textContent = note && !note.startsWith('Loading') ? note : 'Loading your projects…'; else if (filter) board(); else map();
   const q = query.toLowerCase();
   $('hits').hidden = !q;
   if (q) { const hit = S.tickets.filter((t) => `${t.id} ${t.title} ${t.goal}`.toLowerCase().includes(q)).slice(0, 7); put($('hits'), hit.map((t) => `<button data-act="open" data-id="${esc(t.id)}">${esc(t.title)}<br><small class="soft">${esc(name(t.project))} · ${esc(COLS.find((c) => c[0] === colOf(t))?.[1])}</small></button>`).join('') || '<p class="soft">No tickets match</p>'); }
@@ -520,6 +523,7 @@ setInterval(render, 30000);
   if (!db) { clearTimeout(slow); note = 'The board data is not available in this view. Open the board from your Claude account.'; render(); return; }
   for (const key of Object.keys(S)) {
     db.collection(key).onSnapshot((snap) => {
+      if (snap.metadata.fromCache && !snap.docs.length && !loaded.has(key)) return;
       S[key] = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
       loaded.add(key);
       if (key === 'tickets' && !snap.metadata.fromCache) { clearTimeout(slow); note = ''; }
