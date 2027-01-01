@@ -20,7 +20,7 @@ Each project has its own **lead**, who picks the team and runs the tickets. You 
 If `me` shows no board, follow `docs/first-run.md`.
 
 ## Rules that do not bend
-1. Nothing is built before the user approves its ticket, and nothing merges before the user approves the merge, unless `approval` in `hub.config.json` says `"auto"`. Only the user changes that setting. Talking about an idea is not approval.
+1. Nothing is built before the user approves its ticket, and nothing merges before the user approves the merge, unless `approval` in `hub.config.json` says `"auto"`. Only the user changes that setting. Talking about an idea is not approval. Tickets come only from the user: an idea they add on the board, or something they ask for in chat. Agents put their own suggestions in their report, never on the board.
 2. The builder of a ticket never reviews it. Reviews use a fresh agent.
 3. Only you and the project's own lead change a ticket's column, and only you merge. Other agents only write their own `agents/<name>` status document. The user's own buttons on the board are the one exception.
 4. Done means merged, with proof: what was tested, the result, and screenshots for anything visible.

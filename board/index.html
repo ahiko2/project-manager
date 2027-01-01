@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Project board</title>
-<meta name="claude:search" content="A dark control room for software projects built by Claude agents, like a small Jira. A map shows five lead bots as little coloured characters, each leading its own project with its own team; each project opens a kanban board with Planned, Building, Proving, an amber Needs you column and Merged. A person approves tickets and merges, adds ideas, comments and searches.">
+<meta name="claude:search" content="A dark control room for software projects built by Claude agents, like a small Jira. A map shows five lead bots as little coloured characters, each leading its own project with its own team; each project opens a kanban board with Planned, Building, Proving, an amber Needs you column and Merged. A person approves tickets and merges, adds ideas, comments, searches, and reads ticket history and agent logs.">
 <meta name="viewport" content="width=device-width">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -40,7 +40,7 @@ header h1{font-size:23px;letter-spacing:-.01em}
 
 .rail{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0 18px}
 .rail button{width:54px;height:54px;padding:5px 0 4px;display:grid;place-items:center;gap:1px;font-size:12px;border:0;background:none;color:var(--soft)}
-.rail #goArchive{margin-top:auto}
+.rail #goLogs{margin-top:auto}
 .rail button:hover,.rail button[aria-pressed=true]{background:#2b2d2d;color:var(--ink)}
 
 main{background:var(--panel);border:1px solid #2a2c2c;border-radius:16px 0 0 0;border-width:1px 0 0 1px;overflow:hidden;position:relative}
@@ -94,7 +94,6 @@ main{background:var(--panel);border:1px solid #2a2c2c;border-radius:16px 0 0 0;b
 .new{position:relative;border:1px dashed #565958;background:none;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;white-space:normal;height:100%}
 .new:hover{background:#ffffff08}
 .new span{display:grid;place-items:center;width:42px;height:42px;border-radius:10px;background:#333535;font-size:22px;margin-bottom:8px}
-.latest{margin-top:18px;font-size:14px;display:grid;gap:4px;color:var(--soft)}.latest b{font-weight:500;color:var(--ink)}
 
 #board{height:100%;display:grid;grid-template:58px minmax(0,1fr)/232px minmax(0,1fr)}
 #board>.bar{grid-column:1/-1;border-bottom:1px solid #2a2c2c;padding:0 16px;flex-wrap:nowrap}
@@ -134,6 +133,15 @@ dialog::backdrop{background:#000a}
 #idea h2{font-size:22px}
 #archive{border-radius:14px;width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:22px 26px 26px;overflow:auto}
 #archive h2{font-size:22px}#archive section{margin-top:18px}
+#logs{border-radius:14px;width:min(1080px,calc(100vw - 24px));height:min(760px,calc(100dvh - 24px));overflow:hidden}
+#logs[open]{display:grid;grid-template:auto minmax(0,1fr)/210px minmax(0,1fr)}
+#logs>.bar{grid-column:1/-1;padding:16px 20px;border-bottom:1px solid var(--line)}#logs h2{font-size:22px;margin-right:12px}
+#logs [aria-pressed=true]{background:#3a3c3c;border-color:#565959}
+#lWho{overflow:auto;padding:12px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
+#lWho button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;border-color:transparent;background:none;padding:6px 10px}#lWho button:hover{background:#2b2d2d}#lWho .pip{margin-left:auto}#lWho .pip::before{margin:0}
+#lText{overflow:auto;padding:16px 22px 24px;font-size:14px}#lText h3{font-size:15px;margin:20px 0 6px}#lText h3:first-child{margin-top:0}
+#lText p{padding:3px 0}#lText p.ln{display:grid;grid-template-columns:72px 74px minmax(0,1fr);gap:0 10px}#lText .ln>:first-child,#lText .out{color:var(--soft)}#lText .out{padding-left:166px}#lText .bad{color:#ff9d7a}
+#lText .ent{border-top:1px solid var(--line);padding:9px 0}#lText .ent small{display:block;color:var(--soft)}
 #sure{border-radius:14px;width:min(440px,calc(100vw - 24px));padding:22px 24px}#sure h2{font-size:20px;margin-bottom:8px}#sure .acts{margin-top:20px;justify-content:flex-end}
 .kept{display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-top:8px}
 .kept>div{flex:1}.kept p,.kept small{color:var(--soft)}.kept>button{flex:none}
@@ -184,7 +192,7 @@ figure{margin:0}figure img{display:block;width:100%;border:1px solid var(--line)
 <nav class="rail" aria-label="Views">
   <button id="goMap" title="Map" aria-label="Map"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="7" y="2" width="6" height="5" rx="1.3"/><rect x="1.5" y="13" width="6" height="5" rx="1.3"/><rect x="12.500" y="13" width="6" height="5" rx="1.3"/><path d="M10 7v3M4.500 13v-3h11v3"/></svg>Map</button>
   <button id="goBoard" title="Board" aria-label="Board"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.700"><rect x="2" y="3" width="4" height="14" rx="1.300"/><rect x="8" y="3" width="4" height="9" rx="1.300"/><rect x="14" y="3" width="4" height="12" rx="1.300"/></svg>Board</button>
-  <button id="newIdea" title="Add idea" aria-label="Add idea"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round"><path d="M10 4v12M4 10h12"/></svg>Idea</button>
+  <button id="goLogs" title="Logs" aria-label="Logs" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M5.500 7.500l2.500 2.500-2.500 2.500M10.500 12.500h4"/></svg>Logs</button>
   <button id="goArchive" title="Archived projects" aria-label="Archive: finished projects" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="16" height="4.500" rx="1.200"/><path d="M3.500 7.500V15.500a1.500 1.500 0 0 0 1.500 1.500h10a1.500 1.500 0 0 0 1.500-1.500V7.500M8 11h4"/></svg>Archive</button>
   <button id="goHelp" title="How to use" aria-label="Info: how to use" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 9.200v4.600M10 6.200v.01"/></svg>Info</button>
 </nav>
@@ -216,11 +224,17 @@ figure{margin:0}figure img{display:block;width:100%;border:1px solid var(--line)
 <dialog id="idea" aria-labelledby="iHead">
   <form id="iForm">
     <h2 id="iHead">Add idea</h2>
-    <label id="iProjWrap" for="iProj">Project<select id="iProj"></select></label>
+    <p id="iNote" class="soft"></p>
     <label for="iTitle">Title</label><input id="iTitle" maxlength="120" required>
     <label for="iDetails">What should it do?</label><textarea id="iDetails" maxlength="4000"></textarea>
     <div class="acts"><button class="go" type="submit">Save</button><button type="button" id="iClose">Cancel</button></div>
   </form>
+</dialog>
+
+<dialog id="logs" aria-labelledby="lHead">
+  <div class="bar"><h2 id="lHead">Logs</h2><div id="lApps" class="bar"></div><button id="lClose" class="push">Close</button></div>
+  <div id="lWho"></div>
+  <div id="lText" tabindex="0" role="region" aria-label="Log"></div>
 </dialog>
 
 <dialog id="archive" aria-labelledby="aHead">
@@ -241,7 +255,7 @@ figure{margin:0}figure img{display:block;width:100%;border:1px solid var(--line)
   <h3>From idea to finished app</h3>
   <ol>
     <li>Open your <b>project-manager</b> folder in Claude Code.</li>
-    <li>Say what you want, such as <code>Create an app that tracks my spending</code> or <code>Add search to Notes</code>. You can also save it here with <b>Idea</b>.</li>
+    <li>Say what you want, such as <code>Create an app that tracks my spending</code> or <code>Add search to Notes</code>. You can also open an app here and press <b>Add idea</b>.</li>
     <li>Claude splits it into tickets. Open your app here and press <b>Approve</b> on the ones you want. Nothing is built before that.</li>
     <li>Type <code>/work</code> in Claude Code. The app’s lead starts its team.</li>
     <li>When a ticket is tested, look at its proof and press <b>Approve merge</b>, or write a comment and send it back.</li>
@@ -264,6 +278,8 @@ figure{margin:0}figure img{display:block;width:100%;border:1px solid var(--line)
     <dt class="amber">Needs you</dt><dd>Waiting for your approval or an answer</dd>
     <dt>Merged</dt><dd>Tested and part of the app</dd>
   </dl>
+  <h3>What did they do?</h3>
+  <p class="soft"><b>Logs</b> shows the history of every ticket, and each agent’s steps up to the last <code>/work</code>. The full logs are on your PC, in the app’s <code>logs</code> folder.</p>
   <h3>Finished with an app?</h3>
   <p class="soft">When every ticket is merged, open the app and press <b>Archive</b>. It leaves the map and frees its lead. Nothing is deleted, and you can bring it back.</p>
   <h3>Already have an app?</h3>
@@ -306,7 +322,8 @@ const S = { projects: [], tickets: [], ideas: [], agents: [], comments: [], logs
 const loaded = new Set();
 let db = null, openId = null, ideaKind = 'ticket', note = 'Loading the board…', filter = '', busy = false, query = '';
 const drafts = {};
-let last = '', setUp = false, sureOf = '';
+let last = '', setUp = false, sureOf = '', ideaFor = '', logApp = '', logWho = '', logIndex = null;
+const logText = {};
 try { setUp = localStorage.getItem('setUp') === '1'; } catch {}
 try { filter = localStorage.getItem('filter') || ''; last = localStorage.getItem('last') || filter; } catch {}
 
@@ -369,7 +386,6 @@ function map() {
   const days = [6, 5, 4, 3, 2, 1, 0].map((n) => { const d = new Date(); d.setDate(d.getDate() - n); return { d: d.toLocaleDateString('en', { weekday: 'short' }), n: done.filter((t) => new Date(t.updatedAt).toDateString() === d.toDateString()).length }; });
   const max = Math.max(1, ...days.map((d) => d.n));
   const ps = live(), staff = ps.flatMap(teamOf), busy = [...LEADS.map((l) => `lead-${l[0]}`), ...staff].filter((id) => doing(id).on);
-  const latest = S.logs.flatMap((l) => list(l.entries).map((e) => ({ ...e, t: l.id }))).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 3);
   const taken = LEADS.map(([id]) => ps.find((p) => p.lead === id));
   const extra = ps.filter((p) => !taken.includes(p));
   const free = taken.findIndex((p) => !p);
@@ -394,8 +410,7 @@ function map() {
   <div class="five leads">${LEADS.map(lead).join('')}</div>
   <div class="five row" id="plist">${taken.map((p, i) => p ? proj(p, i) : '').join('')}${free >= 0 ? fresh(free, end - free) : ''}</div>
   <div class="five row codes">${taken.map((p, i) => p ? code(p, i) : '').join('')}</div>
-  ${extra.length || free < 0 ? `<div class="five row">${extra.map((p) => proj(p, -1)).join('')}${free < 0 ? fresh(-1) : ''}</div>` : ''}
-  ${latest.length ? `<div class="latest">${latest.map((e) => `<p><b>${esc(label(e.who))}</b> on ${esc(titleOf(e.t))}: ${esc(e.text)} · ${esc(ago(e.at))}</p>`).join('')}</div>` : ''}`);
+  ${extra.length || free < 0 ? `<div class="five row">${extra.map((p) => proj(p, -1)).join('')}${free < 0 ? fresh(-1) : ''}</div>` : ''}`);
 }
 
 let tabFor = '';
@@ -473,9 +488,45 @@ function archive() {
   put($('aList'), `<section aria-label="Archived projects">${kept.map((p) => row(p, button('look', p.id, 'Open') + button('unarchive', p.id, 'Bring back'))).join('') || '<p class="soft">Nothing is archived yet.</p>'}</section>`);
 }
 
+// Ticket history comes live from the board. Agent logs are short copies that Claude adds at every /work.
+async function openLogs() {
+  logApp = filter || S.projects.find((p) => p.id === logApp || p.id === last)?.id || live()[0]?.id || S.projects[0]?.id || '';
+  logWho = ''; $('lText')._h = null;
+  logs(true); $('logs').showModal();
+  try { const r = await fetch('agent-logs/index.json', { cache: 'no-store' }); logIndex = r.ok ? await r.json() : { files: [] }; } catch { logIndex = { files: [] }; }
+  for (const k of Object.keys(logText)) delete logText[k];
+  logs();
+}
+async function pickLog(who) {
+  logWho = who; logs(true);
+  const f = list(logIndex?.files).find((x) => x.project === logApp && x.agent === who)?.file;
+  if (!f || logText[f] !== undefined) return;
+  try { const r = await fetch(f, { cache: 'no-store' }); logText[f] = r.ok ? await r.text() : null; } catch { logText[f] = null; }
+  logs();
+}
+const logName = (who) => who.startsWith('lead-') ? who : `${logApp}-${who}`;
+// Newest work first. Inside one piece of work, the steps stay in order.
+const logHtml = (text) => text.split(/^(?==== (?:START|RESUME))/m).filter((s) => s.trim()).reverse().map((part) => part.split('\n').filter(Boolean).map((row) => {
+  const head = /^=== (START|RESUME|STOP)\s+(\S+ \S+)\s+(.*?) ===$/.exec(row), step = /^(\d\d:\d\d:\d\d) {2}(\S+)\s*(.*)$/.exec(row);
+  if (head) return head[1] === 'STOP' ? `<p class="soft">Stopped ${esc(head[2].slice(11))}, ${esc(head[3])}</p>` : `<h3>${head[1] === 'RESUME' ? 'Carried on: ' : ''}${esc(head[3])} <span class="soft">${esc(head[2].slice(0, 16))}</span></h3>`;
+  return step ? `<p class="ln"><span>${step[1]}</span><span>${esc(step[2])}</span><span${step[3].includes('  FAILED') ? ' class="bad"' : ''}>${esc(step[3])}</span></p>` : `<p class="out">${esc(row.replace(/^ +\| ?/, ''))}</p>`;
+}).join('')).join('');
+function logs(top) {
+  if (!top && !$('logs').open) return;
+  put($('lApps'), S.projects.map((p) => `<button data-act="logApp" data-id="${esc(p.id)}" aria-pressed="${p.id === logApp}">${esc(p.title || p.id)}</button>`).join(''));
+  const files = list(logIndex?.files).filter((f) => f.project === logApp), order = ['lead', 'planner', 'builder', 'reviewer', 'cleaner'], at = (w) => order.indexOf(w.split('-')[0]);
+  const whos = files.map((f) => String(f.agent)).sort((a, b) => at(a) - at(b) || a.localeCompare(b));
+  put($('lWho'), `<button data-act="logWho" data-id="" aria-pressed="${!logWho}">Ticket history</button>${whos.map((w) => `<button data-act="logWho" data-id="${esc(w)}" aria-pressed="${w === logWho}">${face(logName(w))}<span>${esc(label(logName(w)))}</span>${doing(logName(w)).on ? '<span class="pip green" title="Working now"></span>' : ''}</button>`).join('')}${logIndex && !whos.length ? '<p class="empty">Agent logs appear here after the next /work</p>' : ''}`);
+  const file = files.find((f) => f.agent === logWho)?.file, a = doing(logName(logWho || '-'));
+  if (!logWho) {
+    const mine = S.logs.filter((l) => S.tickets.find((t) => t.id === l.id)?.project === logApp).flatMap((l) => list(l.entries).map((e) => ({ ...e, t: l.id }))).sort((x, y) => String(y.at).localeCompare(String(x.at))).slice(0, 200);
+    put($('lText'), mine.map((e) => `<div class="ent"><small>${esc(label(e.who))} · ${esc(titleOf(e.t))} · ${esc(ago(e.at))}</small>${esc(e.text)}</div>`).join('') || '<p class="soft">No tickets yet.</p>');
+  } else put($('lText'), (a.on ? `<p class="green pip">Now: ${esc(a.step || 'Working')}</p>` : '') + (logText[file] === undefined ? '<p class="soft">Loading…</p>' : logText[file] === null ? '<p class="soft">This log could not be loaded. Close Logs and open it again.</p>' : `<p class="soft">Up to ${esc(ago(logIndex.at))}. The full log is on your PC: ${esc(S.projects.find((p) => p.id === logApp)?.path || logApp)}/logs/agent-logs/${esc(logWho)}.log</p>${logHtml(logText[file])}`));
+  if (top) $('lText').scrollTop = 0;
+}
+
 function render() {
   if (loaded.has('projects') && filter && !S.projects.some((p) => p.id === filter)) filter = '';
-  put($('iProj'), live().map((p) => `<option value="${esc(p.id)}">${esc(p.title || p.id)}</option>`).join(''));
   const hub = S.hub.find((h) => h.id === 'state');
   const queue = S.tickets.filter((t) => t.decision || (t.status === 'todo' && !waitsFor(t).length)).length + S.ideas.filter((i) => i.state === 'new').length + S.comments.filter((c) => !c.handled).length;
   const seen = hub ? `Last checked ${esc(ago(hub.lastCheck))}` : 'Has not checked in yet';
@@ -489,6 +540,7 @@ function render() {
   if (q) { const hit = S.tickets.filter((t) => `${t.id} ${t.title} ${t.goal}`.toLowerCase().includes(q)).slice(0, 7); put($('hits'), hit.map((t) => `<button data-act="open" data-id="${esc(t.id)}">${esc(t.title)}<br><small class="soft">${esc(name(t.project))} · ${esc(COLS.find((c) => c[0] === colOf(t))?.[1])}</small></button>`).join('') || '<p class="soft">No tickets match</p>'); }
   detail();
   archive();
+  logs();
 }
 
 function detail() {
@@ -547,6 +599,8 @@ const ACTS = {
   hold: (id) => write(() => ticket(id, { status: 'backlog', needs: 'start', approvedAt: null }), 'Moved back, it needs your yes again.'),
   merge: (id) => write(() => ticket(id, { decision: 'merge', decidedAt: now() }), 'Merge approved.' + later, () => ACTS.undo(id)),
   undo: (id) => write(() => ticket(id, { decision: null, decidedAt: null }), 'Decision removed.'),
+  logApp(id) { logApp = id; logWho = ''; logs(true); },
+  logWho: (id) => pickLog(id),
   look(id) { $('archive').close(); ACTS.project(id); },
   archive(id) { sureOf = id; $('sHead').textContent = `Archive ${name(id)}?`; $('sure').showModal(); },
   async archiveNow(id) {
@@ -594,6 +648,8 @@ $('logo').innerHTML = face('lead-basil');
 $('rules').innerHTML = ['A fresh agent reviews every ticket', 'Done means merged, with proof', 'Payments and publishing wait for you'].map((r) => `<li><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.600"><path d="M2 6.500l2.700 2.700L10 3"/></svg>${r}</li>`).join('');
 $('tClose').addEventListener('click', () => $('ticket').close());
 $('ticket').addEventListener('close', () => { if (openId) drafts[openId] = $('cText').value; openId = null; });
+$('goLogs').addEventListener('click', openLogs);
+$('lClose').addEventListener('click', () => $('logs').close());
 $('sNo').addEventListener('click', () => $('sure').close());
 $('sYes').addEventListener('click', () => { $('sure').close(); ACTS.archiveNow(sureOf); });
 $('goArchive').addEventListener('click', () => { archive(); $('archive').showModal(); });
@@ -601,7 +657,7 @@ $('aClose').addEventListener('click', () => $('archive').close());
 $('goHelp').addEventListener('click', () => $('help').showModal());
 $('hClose').addEventListener('click', () => $('help').close());
 // A click outside a window closes it. The idea window stays open while it holds text.
-for (const id of ['ticket', 'idea', 'help', 'archive', 'sure']) {
+for (const id of ['ticket', 'idea', 'help', 'archive', 'sure', 'logs']) {
   const box = $(id), outside = (e) => { const r = box.getBoundingClientRect(); return e.target === box && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
   let began = false;
   box.addEventListener('pointerdown', (e) => { began = outside(e); });
@@ -621,30 +677,32 @@ $('rework').addEventListener('click', async () => {
   if (await write(async () => { await comment(id, text); await ticket(id, { decision: 'rework', decidedAt: now() }); }, 'Sent back.' + later)) $('cText').value = '';
 });
 
+const ideaText = () => {
+  $('iHead').textContent = ideaKind === 'project' ? 'New project' : `Add idea to ${name(ideaFor)}`;
+  $('iNote').textContent = `At the next /work, a planner turns it into tickets. You approve them before anything is built.`;
+};
 function openIdea(kind) {
-  if (kind === 'ticket' && !live().length) return toast('There is no open project. Create one, or bring one back from Archive.');
+  if (kind === 'ticket' && !filter) return;
   ideaKind = kind;
-  $('iHead').textContent = kind === 'project' ? 'New project' : 'Add idea';
-  $('iProjWrap').hidden = kind === 'project';
-  if (live().some((p) => p.id === filter)) $('iProj').value = filter;
+  ideaFor = filter;
+  ideaText();
   $('idea').showModal();
 }
-$('newIdea').addEventListener('click', () => openIdea('ticket'));
 $('iClose').addEventListener('click', () => $('idea').close());
 $('iForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const title = $('iTitle').value.trim();
   if (!title) return toast('Give it a title.');
-  const row = { kind: ideaKind, project: ideaKind === 'project' ? null : $('iProj').value, title, details: $('iDetails').value.trim(), state: 'new', at: now() };
+  const row = { kind: ideaKind, project: ideaKind === 'project' ? null : ideaFor, title, details: $('iDetails').value.trim(), state: 'new', at: now() };
   if (await write(() => db.collection('ideas').add(row), 'Saved.' + later)) { $('iForm').reset(); $('idea').close(); }
 });
 
 // Keep unsent text when a new version of this page loads.
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ openId, text: $('cText').value, idea: $('idea').open ? ideaKind : null, title: $('iTitle').value, details: $('iDetails').value }));
+hot?.snapshot?.(() => ({ openId, text: $('cText').value, idea: $('idea').open ? ideaKind : null, ideaFor, title: $('iTitle').value, details: $('iDetails').value }));
 const restore = (d) => {
   if (d?.openId) { ACTS.open(d.openId); $('cText').value = d.text || ''; }
-  if (d?.idea) { ideaKind = d.idea; $('iHead').textContent = d.idea === 'project' ? 'New project' : 'Add idea'; $('iProjWrap').hidden = d.idea === 'project'; $('iTitle').value = d.title || ''; $('iDetails').value = d.details || ''; $('idea').showModal(); }
+  if (d?.idea) { ideaKind = d.idea; ideaFor = d.ideaFor || filter; ideaText(); $('iTitle').value = d.title || ''; $('iDetails').value = d.details || ''; $('idea').showModal(); }
 };
 if (hot?.ready) hot.ready(restore); else restore(hot?.data);
 

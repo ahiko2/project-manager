@@ -21,4 +21,4 @@ Run `node scripts/project.mjs me` for the user's board and projects; with no boa
 
 Take each role's model from `models` in `hub.config.json`; for `inherit`, leave it out.
 
-When nothing can move, set `hub/state` to `idle`, and tell the user what finished, what needs them, and what is stuck. Do not wait in a loop for approvals.
+When nothing can move, put the new agent logs on the board (`docs/logs.md`), set `hub/state` to `idle`, and tell the user what finished, what needs them, and what is stuck. Do not wait in a loop for approvals.

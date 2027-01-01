@@ -31,11 +31,11 @@ Your Claude account keeps your board private, and `local.json` on your PC lists 
 Apps that are not on GitHub exist only on the PC where they were made. After pushing an app for the first time, run `node scripts/project.mjs sync`, then commit and push the hub.
 
 ## Logs
-Each app keeps its logs in its own `logs` folder, only on your PC:
+Each app keeps its logs in its own `logs` folder on your PC:
 - `logs/agent-logs/`: what every agent did, one file per agent, with each start, step and stop. Open a file while an agent works to follow it.
 - `logs/app-logs/`: errors, warnings and failed requests while the app runs with `npm run dev`.
 
-More in `docs/logs.md`.
+The board's **Logs** button shows short copies of the agent logs, kept on your private board. More in `docs/logs.md`.
 
 ## Settings (`hub.config.json`)
 - `leads`: the lead bots. Each new project gets the next free one.

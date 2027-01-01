@@ -1,6 +1,7 @@
 // Writes what each agent does to <app>/logs/agent-logs/<agent>.log, from the records Claude Code keeps.
 // node scripts/agent-log.mjs hook    run by the hook in .claude/settings.json after every agent step
 // node scripts/agent-log.mjs sync    catch up on anything the hook missed
+// node scripts/agent-log.mjs board   make short copies for the board's Logs window, and print what is new in them
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -14,7 +15,7 @@ const clock = (iso) => { const d = new Date(iso); return `${two(d.getHours())}:$
 const stamp = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${clock(iso)}`; };
 const took = (ms) => ms < 1000 ? '' : ms < 60000 ? `${Math.round(ms / 1000)}s` : `${Math.floor(ms / 60000)}m ${two(Math.round(ms % 60000 / 1000) % 60)}s`;
 
-// Anything that looks like a password or key is hidden, even though these files never leave the PC.
+// Anything that looks like a password or key is hidden, since short copies of these files go to the private board.
 const SECRETS = [
   /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g,
   /\b(?:gh[pousr]_|github_pat_|glpat-|sk-|sk_live_|sk_test_|rk_live_|xox[abprs]-|npm_)[\w-]{12,}/g,
@@ -193,4 +194,37 @@ if (mode === 'hook') {
   const begin = (file) => /"type":"user"[^\n]*?"timestamp":"([^"]+)"/.exec(readFileSync(file, 'utf8'))?.[1] ?? '';
   for (const { file } of [...best.values()].map((x) => ({ ...x, at: begin(x.file) })).sort((a, b) => a.at.localeCompare(b.at))) await update(file);
   for (const p of load().projects) { const d = join(fromStored(p.path), 'logs', 'agent-logs'); console.log(`${p.id}\t${existsSync(d) ? readdirSync(d).join(', ') : 'no agent logs yet'}`); }
-} else { console.error('use hook or sync'); process.exit(1); }
+} else if (mode === 'board') {
+  // Steps and results only. Output, file contents and plain looking around stay in the full log on this PC.
+  const short = (text) => {
+    const out = []; let report = 0;
+    for (const row of text.split('\n')) {
+      if (row.startsWith('===')) { report = 0; out.push(row); continue; }
+      if (/^\d\d:\d\d:\d\d /.test(row)) {
+        report = row.endsWith('  report') ? 8 : 0;
+        if (!/^\S+ {2}(read|searched|board {5}read|used) /.test(row)) out.push(row.length > 170 ? `${row.slice(0, 170)}…` : row);
+      } else if (report > 0) { report--; out.push(row); } else if (/^ +\| +\d+ (passed|failed)\b/.test(row)) out.push(row);
+    }
+    // Keep the newest work when a log gets long.
+    while (out.length > 600) { const next = out.findIndex((r, i) => i && /^=== (START|RESUME)/.test(r)); if (next < 0) { out.splice(0, out.length - 600); break; } out.splice(0, next); }
+    return `${out.join('\n')}\n`;
+  };
+  const dir = join(HUB, '.tmp', 'board-logs'), files = [], publish = [];
+  mkdirSync(dir, { recursive: true });
+  for (const p of load().projects) {
+    const from = join(fromStored(p.path), 'logs', 'agent-logs');
+    for (const f of existsSync(from) ? readdirSync(from).sort() : []) {
+      if (!/^[a-z0-9-]+\.log$/.test(f)) continue;
+      const agent = f.slice(0, -4), name = `${p.id}--${agent}.txt`, to = join(dir, name), text = short(readFileSync(join(from, f), 'utf8')), old = existsSync(to) ? readFileSync(to, 'utf8') : '';
+      files.push({ project: p.id, agent, file: `agent-logs/${name}` });
+      if (text === old) continue;
+      const seen = new Set(old.split('\n'));
+      console.log(`## ${p.id} ${agent}\n${text.split('\n').filter((r) => r && !seen.has(r)).join('\n')}\n`);
+      writeFileSync(to, text);
+      publish.push({ as: `agent-logs/${name}`, path: to });
+    }
+  }
+  const index = join(dir, 'index.json');
+  if (publish.length) { writeFileSync(index, JSON.stringify({ at: new Date().toISOString(), files })); publish.push({ as: 'agent-logs/index.json', path: index }); }
+  console.log(publish.length ? `Read the lines above, then publish these files to the board:\n${JSON.stringify(publish)}` : 'Nothing new for the board.');
+} else { console.error('use hook, sync or board'); process.exit(1); }
