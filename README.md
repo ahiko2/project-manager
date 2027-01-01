@@ -21,12 +21,15 @@ Your board is private to your Claude account. Buttons on the board are saved rig
 3. Double-click `setup.cmd`.
 4. Open the folder in the Claude app (Code tab) and type `/work`.
 
-**New here?** Claude makes your own private board the first time. You start with no apps and never see anyone else's.
+Claude makes this PC its own private board the first time. It starts with no apps.
 
-**Moving from another PC?** Sign in to the same Claude account. Claude finds your board and downloads each of your apps that is on GitHub.
+## One PC, one board
+Every PC has its own board, even when you use the same Claude account on all of them. Projects, tickets and agents are never shared between PCs. Install the board as an app from the Claude desktop app: each time it opens, it looks for its project manager folder on that PC, and shows "not found" instead of your projects when it is missing. A browser cannot search your PC, so there the board asks you once.
+
+To use one of your GitHub apps on a second PC, ask Claude there to get it. Its tickets stay on the first PC's board.
 
 ## People stay separate
-Your Claude account keeps your board private, and `local.json` on your PC lists your apps. That file is never uploaded.
+Your Claude account keeps your board private, and `local.json` on your PC lists your apps. That file is never uploaded. Do not copy it to another PC, or both will use the same board.
 
 Apps that are not on GitHub exist only on the PC where they were made. After pushing an app for the first time, run `node scripts/project.mjs sync`, then commit and push the hub.
 

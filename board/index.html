@@ -62,7 +62,8 @@ main{background:var(--panel);border:1px solid #2a2c2c;border-radius:16px 0 0 0;b
 .bus{height:34px;position:relative;flex:none}
 .leads .box{min-height:150px}.sum{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px}.faces{display:flex;gap:3px;--f:20px}.five.row{margin-top:30px}.stem::before{content:"";position:absolute;bottom:100%;left:50%;height:30px;border-left:1px solid #4a4d4c}.crowd{display:flex;flex-wrap:wrap;gap:6px}.crowd .tile{width:30px;height:30px;border-radius:8px;--f:20px}.counts{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:14px;margin-top:auto}.foot{border-top:1px solid #3d3f3f;padding-top:9px;font-size:14px;display:grid;gap:4px}.live{display:flex;gap:8px;--f:19px}.code{background:#1e1b15;border-color:#40372a}.code .tile{background:#493a2b}.code h3{font-size:15px}.code small{color:#d0a67c}.code p{border-top:1px solid #40372a;margin-top:11px;padding-top:9px;font-size:14px}.code .top{display:flex;gap:12px;align-items:center}.why{font-size:14px}
 .git{color:inherit;text-underline-offset:3px;display:inline-block;padding:3px 0}.git:hover{color:var(--ink)}.btn{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:9px;color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;white-space:nowrap}.btn:hover{background:#343636}
-.setup{display:flex;align-items:center;gap:10px;margin-bottom:18px;padding:13px 14px 13px 18px;border-radius:12px;background:#3a2818;border:1px solid #9a6531}.setup div{margin-right:auto}.setup b{font-size:16px;font-weight:600}.setup p{font-size:14px;color:#e3c3a4}.setup .btn{background:#f4f4f2;border-color:#f4f4f2;color:#161616}.setup .btn:hover{background:#fff}.setup>*{flex-shrink:0}.setup div{flex-shrink:1}
+#gate{max-width:600px;margin:12vh auto 0;padding:34px 36px;border-radius:16px;background:#1e2021;border:1px solid #9a6531;text-align:center;font-size:16px;line-height:1.5}#gate h2{font-size:23px;margin-bottom:10px}#gate p{color:#c9cccb}#gate .acts{justify-content:center;margin:22px 0 18px}#gate .acts{flex-wrap:wrap}#gate label{font-size:14px;color:var(--soft)}#gate label+.acts{margin:8px 0 0}#gate input{flex:1;max-width:340px}#gate #gMsg{color:#f0a35c;margin-top:14px}#gate #gMsg:empty{display:none}
+.locked .rail>*,.locked .find,.locked #sync{visibility:hidden}
 #wait{padding:80px 24px;text-align:center;font-size:16px}
 #pcs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(232px,1fr);gap:12px;flex:none;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#454747 #0000;padding-bottom:4px}#pcs>div{min-width:0}
 .pc{border-radius:12px;padding:9px;height:178px;background:linear-gradient(#3f74ba,#8fa3c4 55%,#e6ae86 80%,#3c4a66 81%,#26334a)}.pc>div{height:100%;background:#101314;border-radius:8px;padding:8px 11px 10px;overflow:hidden;font-size:13px;display:flex;flex-direction:column}.pc.sleep{background:linear-gradient(#1f2c4a,#3b4264 60%,#584b62 80%,#1b2233 81%,#131926)}
@@ -177,6 +178,7 @@ figure{margin:0}figure img{display:block;width:100%;border:1px solid var(--line)
 </nav>
 <main>
   <p id="wait" class="soft">Loading your projects…</p>
+  <div id="gate" hidden></div>
   <div id="map"></div>
   <div id="board" hidden>
     <div class="bar" id="bBar"></div>
@@ -211,6 +213,7 @@ figure{margin:0}figure img{display:block;width:100%;border:1px solid var(--line)
 </dialog>
 <div id="toast" role="status" popover="manual"></div>
 
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
 <script>
 {
 const $ = (id) => document.getElementById(id);
@@ -246,8 +249,38 @@ const S = { projects: [], tickets: [], ideas: [], agents: [], comments: [], logs
 const loaded = new Set();
 let db = null, openId = null, ideaKind = 'ticket', note = 'Loading the board…', filter = '', busy = false, query = '';
 const drafts = {};
-let last = '', setUp = false;
-try { setUp = localStorage.getItem('setUp') === '1'; } catch {}
+let last = '';
+// Each PC has its own board. The installed app looks for this board's project manager folder on
+// the disk. A browser cannot, so there the user says once whether this is the right PC.
+const mine = new Set(), boardKey = () => S.hub.find((h) => h.id === 'pc')?.key || '', homeKey = () => `home:${boardKey()}`;
+const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch {} return null; };
+let desk = null, check = 'wait', canInstall = 'unavailable', gateMsg = '';
+const isHome = () => check === 'found' || (['wait', 'none', 'denied'].includes(check) && (mine.has(homeKey()) || keep(homeKey()) === '1'));
+const PLACES = ['~', '~/Desktop', '~/Documents', '~/Downloads', '~/OneDrive', '~/OneDrive/Desktop', '~/OneDrive/Documents', '~/Documents/GitHub', '~/source/repos', '~/projects', '~/repos', '~/code', '~/dev'];
+// Only reads. A folder counts when its local.json names this very board.
+const isHub = async (dir) => { try { return !!boardKey() && JSON.parse(await desk.fs.readFile(`${dir}/local.json`, 'utf8'))?.board?.slug === boardKey(); } catch { return false; } };
+const findHub = async () => {
+  const known = keep('hubPath');
+  if (known && await isHub(known)) return known;
+  for (const place of PLACES) {
+    let dirs = [];
+    try { dirs = (await desk.fs.readdir(place)).filter((d) => d.isDirectory && !d.name.startsWith('.')).map((d) => `${place}/${d.name}`); } catch {}
+    const hits = await Promise.all(dirs.map(isHub)), i = hits.indexOf(true);
+    if (i >= 0) return dirs[i];
+  }
+  return null;
+};
+const search = async () => {
+  check = 'looking'; gateMsg = ''; render();
+  const dir = await findHub();
+  if (dir) keep('hubPath', dir);
+  check = dir ? 'found' : 'missing'; render();
+};
+const lookHere = async (ask) => {
+  const state = ask ? (await desk.permissions.request(['full-access']))['full-access'] : await desk.permissions.state('full-access');
+  if (state === 'granted') return search();
+  check = state === 'prompt' ? 'ask' : state === 'denied' ? 'denied' : 'none'; render();
+};
 try { filter = localStorage.getItem('filter') || ''; last = localStorage.getItem('last') || filter; } catch {}
 
 const ago = (iso) => {
@@ -322,7 +355,7 @@ function map() {
   };
   const code = (p, i) => `<div class="box code opens${i < 0 ? '' : ' stem'}" data-act="project" data-id="${esc(p.id)}"${where(i)}><div class="top"><span class="tile">${disk}</span><div><h3>${esc(p.path || p.id)}</h3><small>${repo(p) ? gitLink(p, 'On GitHub') : p.remote ? 'Online copy' : 'Only on this PC'}</small></div></div><p>${esc(p.description || '')}</p></div>`;
   const fresh = (i, n) => `<button class="new${i < 0 ? '' : ' stem'}" data-act="newProject"${where(i, n)}><span>+</span><b>New project</b><small class="soft">${i < 0 ? 'What should it do?' : `${LEADS[i][1]} will lead it. What should it do?`}</small></button>`;
-  put($('map'), `${setUp ? '' : `<div class="setup"><div><b>New on this PC? Get the project manager first.</b><p>This board only shows the work. The project manager on your PC does it.</p></div><a class="btn" href="https://github.com/ahiko2/project-manager#start-on-a-new-pc" target="_blank" rel="noopener">Get it on GitHub ↗</a><button data-act="setUp">It’s set up here</button></div>`}<div class="bar"><h2>Map</h2><span class="soft">${LEADS.length} leads · ${plural(staff.length, 'agent')} · ${plural(ps.length, 'project')}</span>${ask.length ? `<button class="yes push pip" data-act="project" data-id="${esc(ask[0].project)}">${ask.length} ${ask.length === 1 ? 'waits' : 'wait'} for a yes</button>` : ''}</div>
+  put($('map'), `<div class="bar"><h2>Map</h2><span class="soft">${LEADS.length} leads · ${plural(staff.length, 'agent')} · ${plural(ps.length, 'project')}</span>${ask.length ? `<button class="yes push pip" data-act="project" data-id="${esc(ask[0].project)}">${ask.length} ${ask.length === 1 ? 'waits' : 'wait'} for a yes</button>` : ''}</div>
   <div class="hero"><div class="stats"><div><b>${done.length}</b><span class="soft">merged</span></div><div><b>${open}</b><span class="soft">open</span></div><div><b>${busy.length}</b><span class="soft">working now</span></div></div>
   <div class="box you">${face('you')}<div><h3>You</h3><p class="soft">Sets the goal,<br>has the last word</p></div>${ask.length ? `<button class="pip" data-act="project" data-id="${esc(ask[0].project)}">Say yes to ${plural(ask.length, 'ticket')}?</button>` : '<p class="soft" style="grid-column:1/-1">Nothing is waiting for you</p>'}</div>
   <div class="chart"><div class="days">${days.map((d) => `<div>${d.n || ''}<i style="height:${d.n / max * 78}px"></i>${d.d}</div>`).join('')}</div><p>${done.length ? 'Merged per day' : 'Merged per day, none yet'}</p></div></div>
@@ -410,10 +443,29 @@ function render() {
   const queue = S.tickets.filter((t) => t.decision || (t.status === 'todo' && !waitsFor(t).length)).length + S.ideas.filter((i) => i.state === 'new').length + S.comments.filter((c) => !c.handled).length;
   const seen = hub ? `Last checked ${esc(ago(hub.lastCheck))}` : 'Has not checked in yet';
   put($('sync'), note ? esc(note) : `<span class="pip ${hub?.state === 'working' ? 'green' : queue ? 'amber' : 'soft'}"></span><div>${hub?.state === 'working' ? 'Claude is working' : queue ? `${queue} ready, type /work in Claude` : 'Claude is idle'}<small>${seen}</small></div>`);
-  const waiting = !loaded.has('projects');
-  $('wait').hidden = !waiting; $('map').hidden = waiting || !!filter; $('board').hidden = waiting || !filter;
+  const waiting = !loaded.has('projects') || !loaded.has('hub'), away = !waiting && !isHome();
+  document.body.classList.toggle('locked', away);
+  $('wait').hidden = !waiting; $('gate').hidden = !away; $('map').hidden = waiting || away || !!filter; $('board').hidden = waiting || away || !filter;
   $('goMap').setAttribute('aria-pressed', !filter); $('goBoard').setAttribute('aria-pressed', !!filter);
-  if (waiting) $('wait').textContent = note && !note.startsWith('Loading') ? note : 'Loading your projects…'; else if (filter) board(); else map();
+  if (waiting) $('wait').textContent = note && !note.startsWith('Loading') ? note : 'Loading your projects…';
+  else if (away) {
+    const pc = S.hub.find((h) => h.id === 'pc')?.name, whose = pc ? `“${esc(pc)}”` : 'the PC that made it';
+    for (const id of ['map', 'cols', 'bBar', 'bGoal', 'crew', 'pcs', 'pcHead']) put($(id), '');
+    const get = (t) => `<a class="btn" href="https://github.com/ahiko2/project-manager#start-on-a-new-pc" target="_blank" rel="noopener">${t} ↗</a>`;
+    const yes = `<button data-act="home">This is its PC, show my projects</button>`;
+    const app = canInstall === 'unavailable' ? '' : `<button class="go" data-act="app">${canInstall === 'installed' ? 'Open the app' : 'Install the app'}</button>`;
+    const [title, text, acts, more = ''] = {
+      wait: ['Checking this PC…', 'Looking for the project manager.', ''],
+      looking: ['Searching this PC…', 'Looking for the project manager folder.', ''],
+      ask: ['Look for the project manager on this PC?', 'Claude will ask for full access, because an app needs it to read folders. This board only looks for the project manager folder, and changes nothing.', '<button class="go" data-act="look">Search this PC</button>'],
+      missing: ['Project manager not found on this PC', `This board belongs to ${whose}. Every PC has its own.`, `${get('Get the project manager')}<button data-act="look">Search again</button>`, '<label for="gPath">Is it in another folder?</label><div class="acts"><input id="gPath" placeholder="D:\\apps\\project-manager" autocomplete="off"><button data-act="folder">Check folder</button></div>'],
+      denied: ['This app may not search this PC', `This board belongs to ${whose}. Allow access so it can look for the project manager.`, `<button class="go" data-act="allow">Change permission</button>${yes}`],
+      none: ['This page can’t search your PC', `This board belongs to ${whose}. ${app ? 'Its app can check for you.' : 'To have it checked for you, open this board in the Claude desktop app and choose Install as app.'}`, `${app}${yes}${get('Set up this PC')}`],
+    }[check];
+    put($('gate'), `<h2>${title}</h2><p>${text}</p>${acts ? `<div class="acts">${acts}</div>` : ''}${more}`);
+    let m = $('gMsg'); if (!m) { m = document.createElement('p'); m.id = 'gMsg'; m.setAttribute('role', 'alert'); $('gate').append(m); } m.textContent = gateMsg;
+    return;
+  } else if (filter) board(); else map();
   const q = query.toLowerCase();
   $('hits').hidden = !q;
   if (q) { const hit = S.tickets.filter((t) => `${t.id} ${t.title} ${t.goal}`.toLowerCase().includes(q)).slice(0, 7); put($('hits'), hit.map((t) => `<button data-act="open" data-id="${esc(t.id)}">${esc(t.title)}<br><small class="soft">${esc(name(t.project))} · ${esc(COLS.find((c) => c[0] === colOf(t))?.[1])}</small></button>`).join('') || '<p class="soft">No tickets match</p>'); }
@@ -468,7 +520,16 @@ const later = ' Claude acts on it at the next /work.';
 const ACTS = {
   open(id) { if (openId !== id) $('cText').value = drafts[id] || ''; openId = id; detail(); if (!$('ticket').open) $('ticket').showModal(); $('tScroll').scrollTop = 0; },
   project(id) { document.querySelectorAll('body > .card').forEach((g) => g.remove()); filter = id; if (id) last = id; try { localStorage.setItem('filter', filter); localStorage.setItem('last', last); } catch {} render(); },
-  setUp() { setUp = true; try { localStorage.setItem('setUp', '1'); } catch {} render(); },
+  home() { mine.add(homeKey()); keep(homeKey(), '1'); render(); },
+  look: () => lookHere(true).catch((e) => { check = 'none'; gateMsg = `This PC could not be searched: ${e.message}`; render(); }),
+  allow: () => desk.permissions.manage().then(() => lookHere(false)).catch(() => {}),
+  async folder() {
+    const dir = $('gPath').value.trim().replace(/^"|"$/g, '').replaceAll('\\', '/').replace(/\/+$/, '');
+    if (!dir) return;
+    if (await isHub(dir)) { keep('hubPath', dir); check = 'found'; } else gateMsg = 'That folder is not this board’s project manager.';
+    render();
+  },
+  app: () => desk.install[canInstall === 'installed' && desk.install.open ? 'open' : 'request']().then((r) => { if (r === 'installed') canInstall = r; else if (r === 'failed' || r === 'unavailable') gateMsg = 'The app could not be opened. Install it from this page’s menu in the Claude desktop app.'; render(); }).catch((e) => { gateMsg = e.message; render(); }),
   newProject() { openIdea('project'); },
   idea() { openIdea('ticket'); },
   all: () => { const ids = asks(filter).filter((t) => t.needs === 'start').map((t) => t.id); return write(() => Promise.all(ids.map((id) => ticket(id, { status: 'todo', needs: null, approvedAt: now() }))), `${ids.length} tickets approved.${later}`, () => write(() => Promise.all(ids.map((id) => ticket(id, { status: 'backlog', needs: 'start', approvedAt: null }))), 'Moved back.')); },
@@ -557,6 +618,21 @@ if (hot?.ready) hot.ready(restore); else restore(hot?.data);
 
 render();
 setInterval(render, 30000);
+(async () => {
+  const giveUp = setTimeout(() => { if (check === 'wait') { check = 'none'; render(); } }, 4000);
+  try {
+    desk = await window.claude?.use('desktop') ?? null;
+    if (!desk?.fs) { canInstall = await desk?.install?.state() ?? 'unavailable'; check = 'none'; }
+  } catch { check = 'none'; }
+  clearTimeout(giveUp);
+  if (!desk?.fs) return render();
+  check = 'wait'; render();
+  const ready = () => loaded.has('hub') ? lookHere(false).catch(() => { check = 'none'; render(); }) : setTimeout(ready, 100);
+  ready();
+  const pic = new Image();
+  pic.onload = () => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 256; g.fillStyle = '#101314'; g.beginPath(); g.roundRect(8, 8, 240, 240, 56); g.fill(); g.drawImage(pic, 48, 48, 160, 160); desk.app.dock.setIcon(c.toDataURL('image/png')).catch(() => {}); };
+  pic.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 24 24"><g fill="#1fa971">' + LOOK.basil[0] + '</g><g fill="#fff"><rect x="8" y="9.5" width="2.6" height="5" rx="1.3"/><rect x="13.4" y="9.5" width="2.6" height="5" rx="1.3"/></g></svg>');
+})();
 (async () => {
   const slow = setTimeout(() => { note = 'The board data is taking a while to load. What you see may be out of date.'; render(); }, 10000);
   db = await window.claude?.use('db') ?? null;
