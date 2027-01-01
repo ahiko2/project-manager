@@ -4,6 +4,8 @@ description: Create a new app from the hub, or add an existing repo to it. Use w
 ---
 # New project
 
+Run `node scripts/project.mjs me` first. With no board yet, follow `docs/first-run.md`.
+
 1. Get a short name (lowercase letters, digits, hyphens) and one sentence on what the app does. Ask only if you cannot tell.
 2. Create it:
    - New web app: `node scripts/project.mjs new <id> --title "<title>" --about "<sentence>"`

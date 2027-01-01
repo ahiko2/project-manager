@@ -2,12 +2,14 @@
 // node scripts/project.mjs add <id> --path DIR [--title T]
 // node scripts/project.mjs list
 // node scripts/project.mjs sync     record each app's online address after it is first pushed
+// node scripts/project.mjs me       your username, board and projects
+// node scripts/project.mjs board <slug> <url>   save the address of your own board
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { HUB, checkId, die, fromStored, git, gitOk, load, npm, save, toStored } from './lib.mjs';
+import { HUB, checkId, die, fromStored, git, gitOk, load, npm, save, toStored, user } from './lib.mjs';
 
-const { values: opt, positionals: [cmd, id] } = parseArgs({
+const { values: opt, positionals: [cmd, id, url] } = parseArgs({
   allowPositionals: true,
   options: { title: { type: 'string' }, about: { type: 'string' }, template: { type: 'string', default: 'web' }, path: { type: 'string' } },
 });
@@ -15,6 +17,17 @@ const data = load();
 
 if (cmd === 'list') {
   for (const p of data.projects) console.log(`${p.id}\t${p.path}\t${existsSync(fromStored(p.path)) ? 'here' : 'missing'}\t${p.remote ?? 'no remote'}`);
+  process.exit();
+}
+if (cmd === 'me') {
+  console.log(JSON.stringify({ user: user(), ...data }));
+  process.exit();
+}
+if (cmd === 'board') {
+  if (!/^[0-9a-f-]{36}$/.test(id ?? '') || !/^https:\/\/claude\.ai\/\S+$/.test(url ?? '')) die('give the slug and the claude.ai address of the board');
+  if (data.board && data.board.slug !== id) die(`${user()} already has a board: ${data.board.url}`);
+  data.board = { slug: id, url };
+  save(data);
   process.exit();
 }
 if (cmd === 'sync') {
@@ -26,7 +39,7 @@ if (cmd === 'sync') {
   save(data);
   process.exit();
 }
-if (cmd !== 'new' && cmd !== 'add') die('use new, add, list or sync');
+if (cmd !== 'new' && cmd !== 'add') die('use new, add, list, sync, me or board');
 checkId(id);
 if (data.projects.some((p) => p.id === id)) die(`project "${id}" already exists`);
 

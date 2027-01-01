@@ -1,13 +1,13 @@
 # Board data
 
-The board is an artifact with its own database. Its slug is `board.slug` in `hub.config.json`.
+The board is an artifact with its own database. Each user has their own. Its slug is `board.slug` from `node scripts/project.mjs me`.
 Load the tools with ToolSearch: `select:mcp__claude-artifacts__db_list,mcp__claude-artifacts__db_get,mcp__claude-artifacts__db_query,mcp__claude-artifacts__db_write,mcp__claude-artifacts__upload_asset`.
 
 Changing a document that exists needs `ifVersion` from your latest read. On a conflict, read again and redo the change; the user may have just clicked something. Use `update` for single fields and `set` only to create. Times are ISO strings in UTC.
 
 | Document | Written by | Fields |
 |---|---|---|
-| `hub/state` | manager | `lastCheck`, `state`: `working` or `idle`, `note` |
+| `hub/state` | manager | `user` (the username), `lastCheck`, `state`: `working` or `idle`, `note` |
 | `projects/<id>` | manager, its lead | `title`, `description`, `path`, `remote`, `createdAt`, `lead` (a name from `leads`), `team`: `{planner, builder, reviewer, cleaner}` with a number each, `teamWhy`: one plain sentence |
 | `ideas/<auto>` | the board's buttons | `kind`: `ticket` or `project`, `project`, `title`, `details`, `state`: `new`, `at` |
 | `tickets/<project>-<n>` | manager, its lead, board buttons | see below |

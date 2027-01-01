@@ -37,8 +37,18 @@ if ((-not $name -or -not $mail) -and -not $CheckOnly -and (Test-Path -LiteralPat
 }
 if ($name -and $mail) { Write-Ok $name } else { Write-Todo 'Set a git name and email' }
 
-Write-Host '3. Apps'
-$projects = @((Get-Content -LiteralPath (Join-Path $hub 'projects.json') -Raw -Encoding UTF8 | ConvertFrom-Json).projects)
+Write-Host '3. Username'
+if (-not (git -C $hub config hub.user) -and -not $CheckOnly -and $name) {
+  $u = Read-Host "  Your username. Use the same one on all your PCs (Enter for $name)"
+  if (-not $u) { $u = $name }
+  git -C $hub config hub.user $u
+}
+$mine = $null
+if ((git -C $hub config hub.user) -or $name) { $mine = node (Join-Path $hub 'scripts\project.mjs') me | ConvertFrom-Json }
+if ($mine) { Write-Ok $mine.user } else { Write-Todo 'Choose a username' }
+
+Write-Host '4. Apps'
+$projects = @(if ($mine) { $mine.projects })
 if ($projects.Count -eq 0) { Write-Ok 'none yet' }
 $web = $null
 foreach ($p in $projects) {
@@ -61,7 +71,7 @@ foreach ($p in $projects) {
   Write-Ok $p.id
 }
 
-Write-Host '4. Test browser'
+Write-Host '5. Test browser'
 if (-not $web) { Write-Ok 'not needed yet' }
 elseif ($CheckOnly) { Write-Ok 'skipped in check mode' }
 else {
@@ -69,9 +79,8 @@ else {
   if ($failed) { Write-Todo 'The test browser did not install' } else { Write-Ok 'Chromium for Playwright' }
 }
 
-Write-Host '5. Board'
-$board = (Get-Content -LiteralPath (Join-Path $hub 'hub.config.json') -Raw -Encoding UTF8 | ConvertFrom-Json).board.url
-if ($board) { Write-Ok $board } else { Write-Todo 'No board address in hub.config.json' }
+Write-Host '6. Board'
+if ($mine.board) { Write-Ok $mine.board.url } else { Write-Ok 'Claude makes your own private board the first time you type /work' }
 
 if ($script:problems.Count) {
   Write-Host "`nAlmost there. Still to do:" -ForegroundColor Yellow
@@ -79,4 +88,4 @@ if ($script:problems.Count) {
   exit 1
 }
 Write-Host "`nReady." -ForegroundColor Green
-Write-Host 'Open this folder in the Claude app (Code tab), signed in to the same account, and type /work'
+Write-Host 'Open this folder in the Claude app (Code tab), signed in to your Claude account, and type /work'
