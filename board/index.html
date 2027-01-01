@@ -393,7 +393,9 @@ function map() {
   const days = [6, 5, 4, 3, 2, 1, 0].map((n) => { const d = new Date(); d.setDate(d.getDate() - n); return { d: d.toLocaleDateString('en', { weekday: 'short' }), n: done.filter((t) => new Date(t.updatedAt).toDateString() === d.toDateString()).length }; });
   const max = Math.max(1, ...days.map((d) => d.n));
   const ps = live(), staff = ps.flatMap(teamOf), busy = [...LEADS.map((l) => `lead-${l[0]}`), ...staff].filter((id) => doing(id).on);
-  const taken = LEADS.map(([id]) => ps.find((p) => p.lead === id));
+  // Leads with a project come first, so the free space stays together on the right.
+  const has = ([id]) => ps.some((p) => p.lead === id), row = [...LEADS.filter(has), ...LEADS.filter((l) => !has(l))];
+  const taken = row.map(([id]) => ps.find((p) => p.lead === id));
   const extra = ps.filter((p) => !taken.includes(p));
   const free = taken.findIndex((p) => !p);
   let end = free; while (end >= 0 && end < 5 && !taken[end]) end++;
@@ -408,13 +410,13 @@ function map() {
     return `<div class="box proj opens${i < 0 ? '' : ' stem'}" data-act="project" data-id="${esc(p.id)}"${where(i)}><div class="top"><span class="tile">${icon}</span><div><h3><button data-act="project" data-id="${esc(p.id)}">${esc(p.title || p.id)}</button></h3><small class="soft">${plural(S.tickets.filter((t) => t.project === p.id && t.status !== 'done').length, 'open ticket')}</small></div></div><div class="crowd">${team.map((x) => `<span class="tile${doing(x).on ? '' : ' off'}" title="${esc(label(x))}">${face(x)}</span>`).join('') || '<small class="soft">Its lead will pick the team</small>'}</div><div class="counts"><span class="pip ${on.length ? 'green' : 'soft'}">${on.length} working</span>${k ? `<span class="pip amber">${k} ${k === 1 ? 'needs' : 'need'} a yes</span>` : ''}</div>${yesAll(p.id)}<div class="foot">${on.length ? `<p class="live">${face(on[0])}<span>${esc(a.step || 'Working')}</span></p>` : '<p class="soft">Nobody is working now</p>'}<p><b>${merged(p)}</b> merged</p></div></div>`;
   };
   const code = (p, i) => `<div class="box code opens${i < 0 ? '' : ' stem'}" data-act="project" data-id="${esc(p.id)}"${where(i)}><div class="top"><span class="tile">${disk}</span><div><h3>${esc(p.path || p.id)}</h3><small>${repo(p) ? gitLink(p, 'On GitHub') : p.remote ? 'Online copy' : 'Only on this PC'}</small></div></div><p>${esc(p.description || '')}</p></div>`;
-  const fresh = (i, n) => `<button class="new${i < 0 ? '' : ' stem'}" data-act="newProject"${where(i, n)}><span>+</span><b>New project</b><small class="soft">${i < 0 ? 'What should it do?' : `${LEADS[i][1]} will lead it. What should it do?`}</small></button>`;
+  const fresh = (i, n) => `<button class="new${i < 0 ? '' : ' stem'}" data-act="newProject"${where(i, n)}><span>+</span><b>New project</b><small class="soft">${i < 0 ? 'What should it do?' : `${row[i][1]} will lead it. What should it do?`}</small></button>`;
   put($('map'), `${setUp ? '' : `<div class="setup"><div><b>New on this PC? Get the project manager first.</b><p>This board only shows the work. The project manager on your PC does it.</p></div><a class="btn" href="https://github.com/ahiko2/project-manager#start-on-a-new-pc" target="_blank" rel="noopener">Get it on GitHub ↗</a><button data-act="setUp">It’s set up here</button></div>`}<div class="bar"><h2>Map</h2><span class="soft">${LEADS.length} leads · ${plural(staff.length, 'agent')} · ${plural(ps.length, 'project')}</span>${ask.length ? `<button class="yes push pip" data-act="project" data-id="${esc(ask[0].project)}">${ask.length} ${ask.length === 1 ? 'waits' : 'wait'} for a yes</button>` : ''}</div>
   <div class="hero"><div class="stats"><div><b>${done.length}</b><span class="soft">merged</span></div><div><b>${open}</b><span class="soft">open</span></div><div><b>${busy.length}</b><span class="soft">working now</span></div></div>
   <div class="box you">${face('you')}<div><h3>You</h3><p class="soft">Sets the goal,<br>has the last word</p></div>${ask.length ? `<button class="pip" data-act="project" data-id="${esc(ask[0].project)}">Say yes to ${plural(ask.length, 'ticket')}?</button>` : '<p class="soft" style="grid-column:1/-1">Nothing is waiting for you</p>'}</div>
   <div class="chart"><div class="days">${days.map((d) => `<div>${d.n || ''}<i style="height:${d.n / max * 78}px"></i>${d.d}</div>`).join('')}</div><p>${done.length ? 'Merged per day' : 'Merged per day, none yet'}</p></div></div>
   <div class="bus">${busy.slice(0, 6).map((id, i) => `<i style="background:${look(id)[1]};animation-delay:-${i * 1.7}s"></i>`).join('')}</div>
-  <div class="five leads">${LEADS.map(lead).join('')}</div>
+  <div class="five leads">${row.map(lead).join('')}</div>
   <div class="five row" id="plist">${taken.map((p, i) => p ? proj(p, i) : '').join('')}${free >= 0 ? fresh(free, end - free) : ''}</div>
   <div class="five row codes">${taken.map((p, i) => p ? code(p, i) : '').join('')}</div>
   ${extra.length || free < 0 ? `<div class="five row">${extra.map((p) => proj(p, -1)).join('')}${free < 0 ? fresh(-1) : ''}</div>` : ''}`);
