@@ -36,3 +36,16 @@ Agent names: `manager`, `planner-1`, `builder-1`, `builder-2`, `reviewer-1`, `cl
 | wip | review | the builder reports a commit with passing tests |
 | review | wip | the review failed, or the user chose rework |
 | review (`needs: merge`) | done | the user approved and `ticket.mjs merge` succeeded |
+
+## What the user sees
+The page shows five columns, whose names differ from the stored `status`. Use these names when talking to the user.
+
+| Column | Tickets in it |
+|---|---|
+| Planned | `backlog` and `todo` that do not need the user, and new ideas |
+| Building | `wip` |
+| Proving | `review` while it is being checked |
+| Needs you | any ticket with `needs` set and no `decision` yet |
+| Merged | `done` |
+
+The map and the "Desks" row show `agents/<name>.step`, so agents must keep it short, plain and current.
