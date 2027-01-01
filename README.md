@@ -1,6 +1,6 @@
 # Project manager
 
-One place to create and run all your apps with a team of Claude agents, and a board to watch them.
+One place to create and run all your apps with Claude agents, and a board to watch them. You are at the top. Each project has its own lead, and each lead decides how many agents its project needs.
 
 ## Use it
 Open this folder in the Claude app (Code tab) and say what you want:
@@ -17,10 +17,10 @@ The board's address is in `hub.config.json`. It is private to your Claude accoun
 Setup downloads each app that has a `remote` in `projects.json`. Apps without one exist only on the PC where they were made. After pushing an app for the first time, run `node scripts/project.mjs sync`, then commit and push the hub.
 
 ## Settings (`hub.config.json`)
-- `agents.<role>.count`: how many of each. 1 to 4 builders is sensible.
-- `maxWorking`: limit across all projects.
-- `agents.<role>.model`: `inherit`, `opus`, `sonnet` or `haiku`.
-- `projectOverrides`: for example `{ "test1": { "builder": 1 } }`.
+- `leads`: the lead bots. Each new project gets the next free one.
+- `maxWorking`: how many planners, builders and reviewers may work at once, across all projects. Leads come on top.
+- `models.<role>`: `inherit`, `opus`, `sonnet` or `haiku`.
+- `fixedTeams`: set a team yourself instead of letting the lead decide, for example `{ "test1": { "builder": 1, "reviewer": 1 } }`.
 - `approval`: `human` or `auto`, for `start` and `merge`.
 
 ## Credits

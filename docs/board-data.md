@@ -8,14 +8,14 @@ Changing a document that exists needs `ifVersion` from your latest read. On a co
 | Document | Written by | Fields |
 |---|---|---|
 | `hub/state` | manager | `lastCheck`, `state`: `working` or `idle`, `note` |
-| `projects/<id>` | manager | `title`, `description`, `path`, `remote`, `createdAt` |
+| `projects/<id>` | manager, its lead | `title`, `description`, `path`, `remote`, `createdAt`, `lead` (a name from `leads`), `team`: `{planner, builder, reviewer, cleaner}` with a number each, `teamWhy`: one plain sentence |
 | `ideas/<auto>` | the board's buttons | `kind`: `ticket` or `project`, `project`, `title`, `details`, `state`: `new`, `at` |
-| `tickets/<project>-<n>` | manager, board buttons | see below |
-| `logs/<ticket>` | manager | `entries`: list of `{at, who, text}`, newest last, keep the last 60 |
-| `comments/<auto>` | the board | `ticket`, `text`, `at`, `by`: `you`, `handled`: false. The manager sets `handled: true` |
+| `tickets/<project>-<n>` | manager, its lead, board buttons | see below |
+| `logs/<ticket>` | manager, its lead | `entries`: list of `{at, who, text}`, newest last, keep the last 60 |
+| `comments/<auto>` | the board | `ticket`, `text`, `at`, `by`: `you`, `handled`: false. The manager or lead sets `handled: true` |
 | `agents/<name>` | that agent | `role`, `project`, `ticket`, `state`: `working` or `idle`, `step`, `updatedAt` |
 
-Agent names: `manager`, `planner-1`, `builder-1`, `builder-2`, `reviewer-1`, `cleaner-1`.
+Agent names: `lead-<name>` for a lead, and `<project>-<role>-<n>` for its team, such as `test1-builder-1`. The board draws the team from `projects/<id>.team`.
 
 ## Ticket fields
 - `project`, `title`, `goal`, `criteria` (list of strings a reviewer can check), `priority` (1 high, 2 normal, 3 low), `order` (number)
@@ -45,7 +45,7 @@ The page shows five columns, whose names differ from the stored `status`. Use th
 | Planned | `backlog` and `todo` that do not need the user, and new ideas |
 | Building | `wip` |
 | Proving | `review` while it is being checked |
-| Needs you | any ticket with `needs` set and no `decision` yet |
+| Needs you | any ticket with `needs` set and no `decision` yet, and approved merges until they are merged |
 | Merged | `done` |
 
 The map and the "Desks" row show `agents/<name>.step`, so agents must keep it short, plain and current.

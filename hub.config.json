@@ -3,11 +3,7 @@
   "approval": { "start": "human", "merge": "human" },
   "maxWorking": 4,
   "maxFailedReviews": 2,
-  "agents": {
-    "planner": { "count": 1, "model": "inherit" },
-    "builder": { "count": 2, "model": "inherit" },
-    "reviewer": { "count": 1, "model": "inherit" },
-    "cleaner": { "count": 0, "model": "inherit" }
-  },
-  "projectOverrides": {}
+  "leads": ["basil", "pico", "juno", "nori", "otto"],
+  "models": { "lead": "inherit", "planner": "inherit", "builder": "inherit", "reviewer": "inherit", "cleaner": "inherit" },
+  "fixedTeams": {}
 }

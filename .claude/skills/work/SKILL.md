@@ -1,29 +1,22 @@
 ---
 name: work
-description: Run the board. Picks up approvals, comments and ideas, assigns builders and reviewers, and merges approved work. Use for "work on the board", "continue", "go" or a scheduled check.
+description: Run the board. Picks up approvals, comments and ideas, starts each project's lead, and merges approved work. Use for "work on the board", "continue", "go" or a scheduled check.
 ---
 # Work the board
 
 Read `hub.config.json`, `docs/board-data.md` and `lessons/README.md`. Then repeat this pass until nothing can move:
 
-1. **Check in.** Set `hub/state` to `working` with the current time. Read `ideas`, `tickets`, `comments` and `agents`. An agent marked working that you did not start in this session is stale: inspect its worktree, then resume or restart its ticket.
-2. **User input first.** Act on every `decision`, unhandled comment and new idea.
-   - Idea for a ticket: start the planner, add the tickets to Backlog with `needs: "start"`, delete the idea.
-   - Idea for a project: use `/new-project`.
-   - Comment: answer it in the ticket's log or change the work, then mark it handled.
-3. **Merge.** For tickets with `decision: "merge"`:
+1. **Check in.** Set `hub/state` to `working` with the current time. Read `projects`, `ideas`, `tickets`, `comments` and `agents`. An agent marked working that nobody started in this session is stale: inspect its worktree, then have its lead resume or restart the ticket.
+2. **Merge.** For tickets with `decision: "merge"`:
    `node scripts/ticket.mjs merge <project> <ticket> <reviewedSha>`
    - Success: run the app's tests in the main copy. If they pass, set `done` and run `node scripts/ticket.mjs clean <project> <ticket>`. If they fail, set `needs: "answer"`, explain, and start nothing else in that project.
-   - "main has moved": send it to a builder to rebase, then review it again. The old approval no longer counts.
-4. **Review.** For each ticket in `review` with no verdict, start a fresh **reviewer**.
-   - Pass: upload the screenshots with `upload_asset`, save `proof` and `reviewedSha`, set `needs: "merge"`.
-   - Fail: back to `wip`, add 1 to `failedReviews`, and give a builder the exact findings. Record the lesson as `lessons/README.md` describes.
-5. **Build.** While there is room, take the highest-priority `todo` ticket with finished dependencies whose `touches` do not overlap running work.
-   - It must have `approvedAt`. If not, return it to Backlog with `needs: "start"`.
-   - Run `node scripts/ticket.mjs start <project> <ticket>`, set `wip`, `assignee` and `branch`, and start a **builder** with the worktree path it printed.
-   - The first ticket of the hub's life runs alone, with 1 builder and 1 reviewer.
-6. **Log** every move in `logs/<ticket>`, in one plain sentence.
+   - "main has moved": its lead has a builder rebase it, then it is reviewed again. The old approval no longer counts.
+3. **New projects.** For an idea of kind `project`, use `/new-project`.
+4. **Leads.** For each project with something to do (ticket ideas, comments, `decision: "rework"`, approved tickets that can start, or finished work to review), start its **lead**, all in one message so projects run side by side. Give each its name, project, board slug, what the user asked, and its slots. The slots of all leads together never exceed `maxWorking`; give more to projects with more tickets ready to run.
+   - If a lead returns agents for you to start, start them, and send it their reports.
+   - Delete an idea once its tickets exist.
+5. When a lead finishes, give its slots to another lead that can use them.
 
-Start agents that can run side by side in one message. Take `model` from `hub.config.json`; for `inherit`, leave it out. When an agent finishes, set its `agents` document to `idle` if it did not.
+Take each role's model from `models` in `hub.config.json`; for `inherit`, leave it out.
 
 When nothing can move, set `hub/state` to `idle`, and tell the user what finished, what needs them, and what is stuck. Do not wait in a loop for approvals.
