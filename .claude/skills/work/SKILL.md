@@ -4,6 +4,8 @@ description: Run the board. Picks up approvals, comments and ideas, starts each 
 ---
 # Work the board
 
+If the user typed a question after `/work`, answer it first, from what you read in step 1.
+
 Read `hub.config.json`, `docs/board-data.md` and `lessons/README.md`. Then repeat this pass until nothing can move:
 
 1. **Check in.** Set `hub/state` to `working` with the current time. Read `projects`, `ideas`, `tickets`, `comments` and `agents`. An agent marked working that nobody started in this session is stale: inspect its worktree, then have its lead resume or restart the ticket.

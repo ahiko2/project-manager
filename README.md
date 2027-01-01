@@ -5,7 +5,12 @@ One place to create and run all your apps with Claude agents, and a board to wat
 ## Use it
 Open this folder in the Claude app (Code tab) and say what you want:
 - "Create an app called recipes that saves my recipes"
-- `/work` to act on your approvals and keep building
+- `/status` to ask anything, such as how many projects there are. It changes nothing
+- `/work` to pick up everything from the board: approvals, new projects, ideas and comments
+- `/add <feature>` to plan something new for an app
+- `/approve <ticket>` to let building start
+- `/merge <ticket>` to accept finished work
+- `/push` to put finished work on GitHub
 - "What's the status?"
 
 The board's address is in `hub.config.json`. It is private to your Claude account. Buttons on the board are saved right away, and Claude acts on them the next time you run `/work`.

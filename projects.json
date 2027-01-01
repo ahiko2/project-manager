@@ -5,6 +5,12 @@
       "title": "Notes",
       "path": "projects/test1",
       "remote": "https://github.com/ahiko2/notes.git"
+    },
+    {
+      "id": "weather",
+      "title": "Weather",
+      "path": "projects/weather",
+      "remote": null
     }
   ]
 }

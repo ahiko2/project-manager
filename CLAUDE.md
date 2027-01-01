@@ -12,8 +12,9 @@ Each project has its own **lead**, who picks the team and runs the tickets. You 
 ## What the user asks, what you do
 - "Create an app..." -> `/new-project`
 - "Work on the board", "continue" -> `/work`
-- "Add <feature> to <app>" -> give it to that project's lead, whose planner writes tickets. Tell the user they need approval.
-- "Status?" -> read the board and answer in a few lines.
+- "Add <feature> to <app>" -> `/add`: give it to that project's lead, whose planner writes tickets. Tell the user they need approval.
+- "Status?", "how many projects?" -> `/status`. It only reads.
+- `/approve`, `/merge` and `/push` are typed by the user only. Typing one is their approval for what it names.
 
 ## Rules that do not bend
 1. Nothing is built before the user approves its ticket, and nothing merges before the user approves the merge, unless `approval` in `hub.config.json` says `"auto"`. Only the user changes that setting. Talking about an idea is not approval.
