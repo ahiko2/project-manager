@@ -133,7 +133,8 @@ dialog::backdrop{background:#000a}
 #idea{border-radius:14px;width:min(540px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:22px;overflow:auto}
 #idea h2{font-size:22px}
 #archive{border-radius:14px;width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:22px 26px 26px;overflow:auto}
-#archive h2{font-size:22px}#archive section h3{font-size:16px;margin:24px 0 8px}
+#archive h2{font-size:22px}#archive section{margin-top:18px}
+#sure{border-radius:14px;width:min(440px,calc(100vw - 24px));padding:22px 24px}#sure h2{font-size:20px;margin-bottom:8px}#sure .acts{margin-top:20px;justify-content:flex-end}
 .kept{display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-top:8px}
 .kept>div{flex:1}.kept p,.kept small{color:var(--soft)}.kept>button{flex:none}
 #help{border-radius:14px;width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:22px 26px 26px;overflow:auto}
@@ -224,8 +225,14 @@ figure{margin:0}figure img{display:block;width:100%;border:1px solid var(--line)
 
 <dialog id="archive" aria-labelledby="aHead">
   <div class="bar"><h2 id="aHead" tabindex="-1">Archive</h2><button id="aClose" class="push">Close</button></div>
-  <p class="soft">Put finished projects away here. Their files and tickets are kept, and you can bring them back.</p>
+  <p class="soft">When every ticket of a project is merged, open it and press <b>Archive</b>. Its files and tickets are kept.</p>
   <div id="aList"></div>
+</dialog>
+
+<dialog id="sure" aria-labelledby="sHead" aria-describedby="sText">
+  <h2 id="sHead"></h2>
+  <p id="sText" class="soft">It leaves the map and its lead is free for a new project. Nothing is deleted, and you can bring it back from Archive.</p>
+  <div class="acts"><button id="sNo">Cancel</button><button id="sYes" class="go">Archive</button></div>
 </dialog>
 
 <dialog id="help" aria-labelledby="hHead">
@@ -258,7 +265,7 @@ figure{margin:0}figure img{display:block;width:100%;border:1px solid var(--line)
     <dt>Merged</dt><dd>Tested and part of the app</dd>
   </dl>
   <h3>Finished with an app?</h3>
-  <p class="soft">When every ticket is merged, press <b>Archive</b>. It leaves the map and frees its lead. Nothing is deleted, and you can bring it back.</p>
+  <p class="soft">When every ticket is merged, open the app and press <b>Archive</b>. It leaves the map and frees its lead. Nothing is deleted, and you can bring it back.</p>
   <h3>Already have an app?</h3>
   <p class="soft">Tell Claude <code>Add my project at C:\path\to\app</code>, or give its GitHub link.</p>
 </dialog>
@@ -299,7 +306,7 @@ const S = { projects: [], tickets: [], ideas: [], agents: [], comments: [], logs
 const loaded = new Set();
 let db = null, openId = null, ideaKind = 'ticket', note = 'Loading the board…', filter = '', busy = false, query = '';
 const drafts = {};
-let last = '', setUp = false;
+let last = '', setUp = false, sureOf = '';
 try { setUp = localStorage.getItem('setUp') === '1'; } catch {}
 try { filter = localStorage.getItem('filter') || ''; last = localStorage.getItem('last') || filter; } catch {}
 
@@ -461,9 +468,9 @@ function pc(id, p) {
 }
 
 function archive() {
-  const row = (p, acts) => `<div class="kept"><span class="tile">${icon}</span><div><b>${esc(p.title || p.id)}</b><p>${esc(p.description || '')}</p><small>${S.tickets.filter((t) => t.project === p.id && t.status === 'done').length} merged${p.archivedAt ? ` · Archived ${esc(ago(p.archivedAt))}` : ''}</small></div>${acts}</div>`;
-  const kept = S.projects.filter((p) => p.archivedAt).sort((a, b) => String(b.archivedAt).localeCompare(String(a.archivedAt))), ready = S.projects.filter(finished);
-  put($('aList'), `<section aria-label="Archived"><h3>Archived</h3>${kept.map((p) => row(p, button('look', p.id, 'Open') + button('unarchive', p.id, 'Bring back'))).join('') || '<p class="soft">Nothing is archived yet.</p>'}</section>${ready.length ? `<section aria-label="Finished"><h3>Finished, ready to archive</h3>${ready.map((p) => row(p, button('archive', p.id, 'Archive'))).join('')}</section>` : ''}`);
+  const row = (p, acts) => `<div class="kept"><span class="tile">${icon}</span><div><b>${esc(p.title || p.id)}</b><p>${esc(p.description || '')}</p><small>${S.tickets.filter((t) => t.project === p.id && t.status === 'done').length} merged · Archived ${esc(ago(p.archivedAt))}</small></div>${acts}</div>`;
+  const kept = S.projects.filter((p) => p.archivedAt).sort((a, b) => String(b.archivedAt).localeCompare(String(a.archivedAt)));
+  put($('aList'), `<section aria-label="Archived projects">${kept.map((p) => row(p, button('look', p.id, 'Open') + button('unarchive', p.id, 'Bring back'))).join('') || '<p class="soft">Nothing is archived yet.</p>'}</section>`);
 }
 
 function render() {
@@ -541,13 +548,13 @@ const ACTS = {
   merge: (id) => write(() => ticket(id, { decision: 'merge', decidedAt: now() }), 'Merge approved.' + later, () => ACTS.undo(id)),
   undo: (id) => write(() => ticket(id, { decision: null, decidedAt: null }), 'Decision removed.'),
   look(id) { $('archive').close(); ACTS.project(id); },
-  async archive(id) {
-    const p = S.projects.find((x) => x.id === id), inList = $('archive').open;
-    if (!p || !finished(p)) return toast('This project still has open work.');
-    if (!await write(() => db.doc(`projects/${id}`).update({ archivedAt: now() }), `${p.title || id} archived.`, inList ? null : () => ACTS.unarchive(id))) return;
+  archive(id) { sureOf = id; $('sHead').textContent = `Archive ${name(id)}?`; $('sure').showModal(); },
+  async archiveNow(id) {
+    const p = S.projects.find((x) => x.id === id);
+    if (!p || !finished(p)) return toast('This project has open work again, so it was not archived.');
+    if (!await write(() => db.doc(`projects/${id}`).update({ archivedAt: now() }), `${p.title || id} archived.`, () => ACTS.unarchive(id))) return;
     if (last === id) last = '';
     if (filter === id) ACTS.project('');
-    if (inList) $('aHead').focus();
   },
   // Its old lead may have a new project by now. Leads are never shared, so it then gets a free one.
   async unarchive(id) {
@@ -587,12 +594,14 @@ $('logo').innerHTML = face('lead-basil');
 $('rules').innerHTML = ['A fresh agent reviews every ticket', 'Done means merged, with proof', 'Payments and publishing wait for you'].map((r) => `<li><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.600"><path d="M2 6.500l2.700 2.700L10 3"/></svg>${r}</li>`).join('');
 $('tClose').addEventListener('click', () => $('ticket').close());
 $('ticket').addEventListener('close', () => { if (openId) drafts[openId] = $('cText').value; openId = null; });
+$('sNo').addEventListener('click', () => $('sure').close());
+$('sYes').addEventListener('click', () => { $('sure').close(); ACTS.archiveNow(sureOf); });
 $('goArchive').addEventListener('click', () => { archive(); $('archive').showModal(); });
 $('aClose').addEventListener('click', () => $('archive').close());
 $('goHelp').addEventListener('click', () => $('help').showModal());
 $('hClose').addEventListener('click', () => $('help').close());
 // A click outside a window closes it. The idea window stays open while it holds text.
-for (const id of ['ticket', 'idea', 'help', 'archive']) {
+for (const id of ['ticket', 'idea', 'help', 'archive', 'sure']) {
   const box = $(id), outside = (e) => { const r = box.getBoundingClientRect(); return e.target === box && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
   let began = false;
   box.addEventListener('pointerdown', (e) => { began = outside(e); });

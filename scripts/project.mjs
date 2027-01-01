@@ -86,7 +86,7 @@ if (cmd === 'get') {
     fill('tests/smoke.spec.js', (s) => JSON.stringify(s).slice(1, -1).replaceAll("'", "\\'"));
   } else {
     writeFileSync(join(dir, 'CLAUDE.md'), `# ${title}\n\n${about}\n`);
-    writeFileSync(join(dir, '.gitignore'), 'node_modules/\nproof/\n');
+    writeFileSync(join(dir, '.gitignore'), 'node_modules/\nproof/\nlogs/\n');
   }
   git(dir, 'init', '-q', '-b', 'main');
   for (const key of ['user.name', 'user.email']) {

@@ -12,7 +12,8 @@ The lead gives you: your agent name, the ticket, the worktree path, the commit S
 2. Read the whole diff against `main`. Look for bugs, changes outside the ticket, and weakened or missing tests.
 3. Run the full test suite yourself.
 4. Open the real app with Playwright and try every acceptance criterion as a user would. Also try what the builder may not have: empty input, very long text, `<b>` typed as text, reload, double clicks, a 375 px wide screen.
-5. Save a screenshot of each visible criterion in `<worktree>/proof/` (ignored by git), and look at each one to confirm it shows what you claim.
+5. If the app has app logs, run it with `npm run dev -- --port <free port>` from the worktree and read `logs/app-logs/app.log` there afterwards. An error you did not cause on purpose is a fail, and so is private text in the log.
+6. Save a screenshot of each visible criterion in `<worktree>/proof/` (ignored by git), and look at each one to confirm it shows what you claim.
 
 Do not edit tracked files, commit, merge or push. Put throwaway scripts in `proof/`. Finish with `git status` showing no changes. Stop any server you started.
 

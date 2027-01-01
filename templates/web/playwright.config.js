@@ -14,5 +14,6 @@ export default defineConfig({
     command: `npx vite --host 127.0.0.1 --port ${port} --strictPort`,
     url: baseURL,
     reuseExistingServer: false,
+    env: { APP_LOG: 'off' },
   },
 });

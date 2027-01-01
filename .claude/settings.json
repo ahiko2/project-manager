@@ -1,0 +1,7 @@
+{
+  "hooks": {
+    "PostToolUse": [{ "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/scripts/agent-log.mjs", "hook"], "async": true, "timeout": 30 }] }],
+    "PostToolUseFailure": [{ "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/scripts/agent-log.mjs", "hook"], "async": true, "timeout": 30 }] }],
+    "SubagentStop": [{ "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PROJECT_DIR}/scripts/agent-log.mjs", "hook"], "async": true, "timeout": 30 }] }]
+  }
+}
