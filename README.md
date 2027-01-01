@@ -4,7 +4,7 @@ One place to create and run all your apps with Claude agents, and a board to wat
 
 ## Use it
 Open this folder in the Claude app (Code tab) and say what you want:
-- "Create an app called recipes that saves my recipes"
+- "Create an app called recipes that saves my recipes". Or press **New project** on the board: you give a title and a description, its lead shows you a plan, and nothing is created until you press **Start project**
 - `/status` to ask anything, such as how many projects there are. It changes nothing
 - `/work` to pick up everything from the board: approvals, new projects, ideas and comments
 - `/add <feature>` to plan something new for an app
