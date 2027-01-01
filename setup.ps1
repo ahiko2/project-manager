@@ -71,7 +71,7 @@ else {
 }
 
 Write-Host '5. Board'
-if ($mine.board) { Write-Ok $mine.board.url } else { Write-Ok 'Claude makes this PC its own board the first time you type /work' }
+if ($mine.board) { Write-Ok $mine.board.url } else { Write-Ok 'Claude finds your board, or makes you one, the first time you type /work' }
 
 if ($script:problems.Count) {
   Write-Host "`nAlmost there. Still to do:" -ForegroundColor Yellow
